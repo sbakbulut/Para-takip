@@ -230,6 +230,27 @@ const TOKEN = "gizli-kelime-1234567890";
   s.ok("anlik goruntu anahtari tanimli (geri donus icin)",
     /pk_drive_snapshot/.test(fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8")));
 
+  /* ---- 10) Veri kaybi korumasi: bos yerel veri uzağa YAZILMAZ ---- */
+  const appSrc = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  s.true("bos-veri korumasi: stateRecordCount tanimli", typeof w.stateRecordCount === "function");
+  s.true("bos-veri korumasi: drivePushBlocked tanimli", typeof w.drivePushBlocked === "function");
+  const emptyState = w.ini();
+  s.eq("bos durumda kayit sayisi 0", w.stateRecordCount(emptyState), 0);
+  s.eq("bos durum -> push engellenir (empty_local)", w.drivePushBlocked(emptyState), "empty_local");
+  {
+    const withExpense = Object.assign(w.ini(), { expenses: [{ id: "t1", amount: 250, category: "market", date: "2026-09-01" }] });
+    s.eq("harcama varsa push serbest", w.drivePushBlocked(withExpense), null);
+    const withIncome = Object.assign(w.ini(), { incomes: { "2026-09": 31000 } });
+    s.eq("gelir varsa push serbest", w.drivePushBlocked(withIncome), null);
+    const withDebt = Object.assign(w.ini(), { debts: [{ id: "kart", label: "Kart", total: 5000, paid: 1000, payments: [] }] });
+    s.eq("borc varsa push serbest", w.drivePushBlocked(withDebt), null);
+    const withGoal = Object.assign(w.ini(), { savings: { goal: 10000, label: "Hedef" } });
+    s.eq("tasarruf hedefi varsa push serbest", w.drivePushBlocked(withGoal), null);
+  }
+  s.eq("acik onay (force) bos veriyi de yazar", w.drivePushBlocked(emptyState, true), null);
+  s.ok("drivePush bos-veri korumasini cagiriyor", appSrc.indexOf("drivePushBlocked(S,force)") !== -1);
+  s.ok("kullanicinin acik 'Yereli gonder' eylemi force ile yazar", appSrc.indexOf("drivePush(true)") !== -1);
+
   s.done();
 })().catch((e) => {
   console.error("BEKLENMEYEN HATA:", (e && e.stack) || e);

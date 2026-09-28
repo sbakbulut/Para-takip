@@ -3,8 +3,36 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v12.7` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 302 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v12.8` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 313 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Boş yerel veri uzağı ezmiyor (v12.8)
+
+Drive senkronunda **veri kaybı koruması**: yerelde hiç kayıt yokken (yeni profil, temizlenmiş tarayıcı
+deposu ya da yanlışlıkla açılan eski bir yerel kopya) otomatik `put` artık **yapılmaz** — böylece uzağa
+yazılmış dolu veri boş bir durumla ezilemez.
+
+- `drivePushBlocked(state, force)` + `stateRecordCount(state)`: harcama, gelir kaydı, aylık gelir,
+  borç (tutar/ödeme), bütçe, şablon, tekrarlayan ödeme, bütçe profili ve tasarruf hedefi sayılır;
+  toplam **0** ise yazma engellenir.
+- Engellendiğinde senkron durumu "Beklemede" kalır ve bildirim çıkar: *"Yerel veri boş — uzağa
+  yazılmadı (veri kaybı koruması)."*
+- **Kullanıcının açık eylemi üstündür:** Ayarlar → ☁️ Drive Senkron'daki **"Yereli gönder"** butonu
+  `drivePush(true)` ile korumayı atlar (ör. tüm kayıtları bilinçli sildiysen uzak taraf da sıfırlanır).
+- Uzak veri zaten boşsa davranış değişmez.
+
+İlgili test: `tests/test-sync.js` bölüm 10 (11 kontrol) — kayıt sayacı, boş/dolu durum ayrımı,
+`force` ile açık onay ve `drivePush`'ın korumayı gerçekten çağırdığı.
+
+```
+== test.js:               ALL PASS  98/98
+== test-sync.js:          ALL PASS  75/75
+== test-jev.js:           ALL PASS  104/104
+== test-category-order.js: ALL PASS  34/34
+== test-runner.js:        ALL PASS  2/2
+
+TAMAMI GECTI — 313 kontrol, 0 hata
+```
 
 ## Sesli sohbet kaldırıldı (v12.7)
 

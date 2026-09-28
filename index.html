@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Para Kontrol">
-<title>Para Kontrol v12.7</title>
+<title>Para Kontrol v12.8</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -267,7 +267,7 @@ var h=React.useState,ef=React.useEffect,um=React.useMemo,ur=React.useRef;
 /* ============================================================
    SURUM
    ============================================================ */
-var APP_VERSION="12.7";
+var APP_VERSION="12.8";
 
 /* ============================================================
    DeepSeek V4.1 Flash AI ENTEGRASYONU
@@ -2997,6 +2997,29 @@ function remoteSuspicious(remote,local){
   return "";
 }
 
+/* Yerelde kaydedilmeye deger kac kayit var? (bos veri uzagi ezmesin) */
+function stateRecordCount(state){
+  if(!state||typeof state!=="object")return 0;
+  var n=0;
+  n+=((state.expenses||[]).length);
+  n+=((state.incomeEntries||[]).length);
+  n+=(Object.keys(state.incomes||{}).length);
+  n+=((state.templates||[]).length);
+  n+=((state.recurring||[]).length);
+  n+=((state.budgetProfiles||[]).length);
+  n+=(Object.keys(state.budgets||{}).length);
+  n+=((state.debts||[]).filter(function(d){return (+d.total||0)>0||(+d.paid||0)>0||((d.payments||[]).length>0)}).length);
+  if(state.savings&&(+state.savings.goal||0)>0)n+=1;
+  return n;
+}
+/* Bos yerel veri uzağa YAZILMAZ (veri kaybi korumasi).
+   force=true yalnizca kullanici acikca "Yereli gonder" dediginde gecilir. */
+function drivePushBlocked(state,force){
+  if(force)return null;
+  if(stateRecordCount(state)===0)return "empty_local";
+  return null;
+}
+
 function App(){
   var _th=h(function(){return localStorage.getItem("pk_theme")||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}),theme=_th[0],setTheme=_th[1];
   var _lang=h(function(){return localStorage.getItem("pk_lang")||"tr"}),lang=_lang[0],setLang=_lang[1];
@@ -3184,9 +3207,15 @@ function App(){
     }
   }
 
-  async function drivePush(){
+  async function drivePush(force){
     if(!_driveEnabled())return;
     if(S._demo){driveNoticeText(lang==="tr"?"Demo veriler Drive'a gönderilmez.":"Demo data is not pushed to Drive.");return}
+    var _blocked=drivePushBlocked(S,force);
+    if(_blocked){
+      setSyncStatus("idle");
+      driveNoticeText(lang==="tr"?"Yerel veri boş — uzağa yazılmadı (veri kaybı koruması).":"Local data is empty — nothing written (data-loss guard).");
+      return;
+    }
     if(!VAULT_SESSION){setSyncStatus("error");return}
     var payload=await vaultEncryptWithKey(JSON.stringify(S),VAULT_SESSION.key,VAULT_SESSION.salt);
     if(payload.length>DRIVE_LIMIT_BYTES){
@@ -3241,7 +3270,7 @@ function App(){
   function driveOverwriteRemote(){
     setDrivePending(null);
     driveNoticeText("");
-    drivePush();
+    drivePush(true);   /* kullanici acikca istedi: bos olsa bile uzağa yaz */
   }
   /* Uygulamadan onceki yerel anlik goruntuye don */
   async function driveRestoreSnapshot(){
