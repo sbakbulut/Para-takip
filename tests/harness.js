@@ -118,6 +118,8 @@ async function boot(opts = {}) {
     },
   });
   const window = dom.window;
+  /* Rust/WASM cekirdegi async yuklenir; testler cekirdek fonksiyonlarini hemen cagirir. */
+  if (window.pkCekirdekHazir) await window.pkCekirdekHazir;
   if (!opts.skipRenderWait) {
     await waitFor(() => window.document.getElementById("root").children.length > 0, 5000, window);
   }

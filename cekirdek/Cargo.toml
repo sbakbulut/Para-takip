@@ -1,0 +1,20 @@
+[package]
+name = "para_cekirdek"
+version = "12.9.0"
+edition = "2024"
+description = "Para Kontrol cekirdek mantigi (Rust -> WebAssembly): sayi, temizleme, Jev yerel cekirdegi"
+license-file = "../LICENSE"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

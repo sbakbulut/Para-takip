@@ -3,8 +3,33 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v12.8` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 313 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v12.9` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 352 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Rust/WebAssembly çekirdek (v12.9)
+
+Hesaplama çekirdeği Rust'a taşındı ve WebAssembly olarak `index.html` içine gömüldü. Uygulama hâlâ
+**tek dosya** ve kurulumsuz; GitHub Pages'te aynı şekilde açılır.
+
+| Katman | Dil | Neden |
+|---|---|---|
+| `parseNum`, ay/tarih yardımcıları | Rust/WASM | saf hesap |
+| Drive verisi temizliği (`sanitizeRemote`, `s*`), veri kaybı koruması (`stateRecordCount`, `drivePushBlocked`, `remoteSuspicious`) | Rust/WASM | güvenlik sınırı |
+| Jev yerel çekirdeği: istatistik (`jevErr` … `jevWelch`), `jevSoftmax`, `jevLocalAnswer`, `jevNorm`, `jevTokens` | Rust/WASM | saf hesap |
+| Arayüz (React/htm), para birimi biçimi (`Intl`), kasa şifrelemesi (WebCrypto), ağ | JavaScript | tarayıcı API'si |
+
+- Kaynak: `cekirdek/` (Rust 1.97, bağımlılık: `serde_json`). Derleme ve gömme: `cekirdek/derle.sh`
+  (`rustup target add wasm32-unknown-unknown` gerekir). WASM 256 KB (gzip ~100 KB).
+- JS tarafında fonksiyon adları aynı kaldı; her biri `PK.cagir("<ad>", [...])` sarmalayıcısıdır.
+  Değerler JSON ile taşınır; `undefined`, `NaN` ve `Infinity` nöbetçi nesnelerle korunur.
+- WASM tarayıcıda async derlenir (Chrome ana iş parçacığında 4 KB üstü senkron derlemeye izin vermez);
+  uygulama `pkCekirdekHazir` sözü çözülünce başlar.
+- **Eşdeğerlik:** `tests/test-cekirdek.js`, 37 fonksiyonu ~45.000 rastgele girdide eski JS uygulamasıyla
+  (`tests/eski-cekirdek.js`, uygulamada yüklenmez) karşılaştırır: hepsi aynı.
+- CI: `cargo fmt/clippy/test` + `derle.sh --denetle` (gömülü WASM kaynakla aynı mı; derleme
+  dizinden bağımsız, aynı baytı üretir).
+- Bilinçli fark: UTF-16 sınırında ikiye bölünen emoji (yalnız 8 karakterlik ikon sınırında olabilir)
+  yarım vekil karakter bırakmak yerine tamamen düşürülür.
 
 ## Boş yerel veri uzağı ezmiyor (v12.8)
 
