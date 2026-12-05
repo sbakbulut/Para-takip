@@ -273,5 +273,22 @@ async function senaryo(ad, ayar, adimlar) {
     ["prev", (w) => click(w, dugme(w, "◀", 0, true))],
   ]);
 
+  /* ---- Ozet grafikleri (v13.6): buyuk harcama -> negatif net, "K" etiketleri, dikkat ceken harcama ---- */
+  await senaryo("ozet grafikleri", {}, [
+    ["buyuk tutar", (w) => yaz(w, tutar(w), "123.456,78")],
+    ["kategori", (w) => click(w, w.document.querySelectorAll(".cat-pill")[4])],
+    ["ekle", (w) => click(w, w.document.querySelector(".btn-primary"))],
+    ["onceki gun", (w) => click(w, dugme(w, "Dün", 0, true))],
+    ["kucuk tutar", (w) => yaz(w, tutar(w), "0,5")],
+    ["ekle 2", (w) => click(w, w.document.querySelector(".btn-primary"))],
+    ["ozet sekmesi", (w) => click(w, Array.from(w.document.querySelectorAll("button")).find((b) => (b.textContent || "").indexOf("Özet") !== -1 && b.textContent.length < 12))],
+    ["onceki ay", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["sonraki ay", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["borc sekmesi", (w) => click(w, Array.from(w.document.querySelectorAll("button")).find((b) => (b.textContent || "").indexOf("Borçlar") !== -1 && b.textContent.length < 14))],
+    ["odeme", (w) => yaz(w, w.document.querySelector('input[inputmode="decimal"][style*="font-size: 15px"]'), "2500")],
+    ["ode", (w) => enter(w, w.document.querySelector('input[inputmode="decimal"][style*="font-size: 15px"]'))],
+    ["ozet tekrar", (w) => click(w, Array.from(w.document.querySelectorAll("button")).find((b) => (b.textContent || "").indexOf("Özet") !== -1 && b.textContent.length < 12))],
+  ]);
+
   s.done();
 })().catch((e) => { console.error(e); process.exit(1); });

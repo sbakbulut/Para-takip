@@ -1,6 +1,6 @@
 [package]
 name = "para_cekirdek"
-version = "13.5.0"
+version = "13.6.0"
 edition = "2024"
 description = "Para Kontrol cekirdek mantigi (Rust -> WebAssembly): sayi, temizleme, Jev yerel cekirdegi"
 license-file = "../LICENSE"

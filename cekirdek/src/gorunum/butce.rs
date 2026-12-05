@@ -18,7 +18,10 @@ fn ya_sifir(v: Option<&Value>) -> f64 {
 
 /// `toFixed` ozel nesnesi.
 fn sabit(x: f64, d: u32) -> Value {
-    json!({"$x": js::sayi(x), "d": d})
+    sjv(
+        r##"{"$x":"¤0","d":"¤1"}"##,
+        vec![json!(js::sayi(x)), json!(d)],
+    )
 }
 
 fn gelir_ay_secici(m: M) -> Value {
@@ -352,7 +355,7 @@ fn birikim(m: M) -> Value {
         };
         e(
             "div",
-            json!({}),
+            sj(r##"{}"##),
             vec![
                 e(
                     "div",

@@ -247,7 +247,7 @@ fn ilerleme(o: M) -> Value {
     let p = js::min(100.0, (paid / total) * 100.0);
     e(
         "div",
-        json!({}),
+        sj(r##"{}"##),
         vec![
             e(
                 "div",
@@ -264,7 +264,10 @@ fn ilerleme(o: M) -> Value {
                         e(
                             "span",
                             sj(r##"{"style":{"fontSize":10,"fontWeight":800,"color":"#0a2a1a"}}"##),
-                            vec![k(vec![json!({"$x": js::sayi(p), "d": 1}), json!("%")])],
+                            vec![k(vec![
+                                sjv(r##"{"$x":"¤0","d":1}"##, vec![json!(js::sayi(p))]),
+                                json!("%"),
+                            ])],
                         )
                     })],
                 )],
@@ -277,7 +280,7 @@ fn ilerleme(o: M) -> Value {
                 vec![
                     e(
                         "div",
-                        json!({}),
+                        sj(r##"{}"##),
                         vec![
                             e(
                                 "p",
@@ -327,7 +330,7 @@ fn secili_borc(m: M, o: M) -> Value {
     let odemeler = o.d("payments");
     e(
         "div",
-        json!({}),
+        sj(r##"{}"##),
         vec![
             e(
                 "div",
@@ -428,7 +431,7 @@ fn secili_borc(m: M, o: M) -> Value {
             e("div", sj(r##"{"style":{"display":"flex","flexDirection":"column","gap":5}}"##), vec![liste(odemeler.iter().rev().take(10).map(|p| {
                 let p = M(p);
                 e("div", sjv(r##"{"key":"¤0","style":{"display":"flex","alignItems":"center","gap":10,"padding":"10px 13px","borderRadius":"var(--radius-sm)","background":"var(--card)","border":"1px solid var(--border)"}}"##, vec![p.v("id").clone()]), vec![
-                    e("span", json!({}), vec![json!("💳")]),
+                    e("span", sj(r##"{}"##), vec![json!("💳")]),
                     e("span", sj(r##"{"style":{"flex":1,"color":"var(--sub)","fontSize":12,"fontFamily":"var(--mono)"}}"##), vec![p.v("date").clone()]),
                     e("span", sj(r##"{"className":"num glow-green","style":{"fontSize":13,"fontWeight":700}}"##), vec![json!("-"), para(p.v("amount"))]),
                 ])
@@ -455,7 +458,7 @@ fn hesaplayici(m: M, o: M) -> Value {
         let tr = m.s("lang") == "tr";
         e(
             "div",
-            json!({}),
+            sj(r##"{}"##),
             vec![
                 e(
                     "div",
@@ -503,9 +506,10 @@ fn hesaplayici(m: M, o: M) -> Value {
                                             sj(
                                                 r##"{"className":"num","style":{"fontSize":28,"fontWeight":800,"color":"var(--blue2)"}}"##,
                                             ),
-                                            vec![
-                                                json!({"$y": js::sayi(ay), "o": {"minimumFractionDigits": min_fd, "maximumFractionDigits": 2}}),
-                                            ],
+                                            vec![sjv(
+                                                r##"{"$y":"¤0","o":{"minimumFractionDigits":"¤1","maximumFractionDigits":2}}"##,
+                                                vec![json!(js::sayi(ay)), json!(min_fd)],
+                                            )],
                                         ),
                                         e(
                                             "p",

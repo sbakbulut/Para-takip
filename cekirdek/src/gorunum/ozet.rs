@@ -1,7 +1,7 @@
 //! Ozet sekmesi gorunumu (eski `tab==="ozet"` htm blogunun birebir karsiligi).
 //!
-//! Bu surumde (v13.5): ay gezinme, ozet kartlari, canli AI paneli, akilli ozet, AI taslak karti
-//! ve gunluk limit karti Rust'ta. Grafikler ve sonraki bolumler `ozetGrafik` yuvasinda (JS).
+//! v13.5: ay gezinme, ozet kartlari, canli AI paneli, akilli ozet, AI taslak karti, gunluk limit.
+//! v13.6: nakit akisi, kategori halkasi, gunluk trend, aylik karsilastirma (SVG), yillik ozet, borc durumu.
 //! Tarih/saat bicimleri (`toLocaleTimeString`, `toLocaleString`) JS'ten hazir metin gelir.
 
 use super::{M, e, eger, h, k, liste, para, sj, sjv, t, yuva};
@@ -215,7 +215,7 @@ fn canli_ai(m: M, tr: bool) -> Value {
                         r##"{"style":{"padding":"10px 12px","borderRadius":8,"background":"rgba(255,68,102,0.10)","border":"1px solid rgba(255,68,102,0.24)","color":"var(--red)","fontSize":11,"marginBottom":10,"lineHeight":1.5}}"##,
                     ),
                     vec![
-                        e("strong", json!({}), vec![d(tr, "Hata:", "Error:")]),
+                        e("strong", sj(r##"{}"##), vec![d(tr, "Hata:", "Error:")]),
                         json!(" "),
                         hata.clone(),
                         e(
@@ -310,7 +310,10 @@ fn icgoru_metinleri(mi: M, tr: bool) -> [Value; 4] {
         json!("null")
     } else {
         k(vec![
-            json!({"$y": js::sayi(mi.n("deltaPct").abs()), "o": {"maximumFractionDigits": 1}}),
+            sjv(
+                r##"{"$y":"¤0","o":{"maximumFractionDigits":1}}"##,
+                vec![json!(js::sayi(mi.n("deltaPct").abs()))],
+            ),
             s("%"),
         ])
     };
@@ -525,7 +528,7 @@ fn akilli_ozet(m: M, tr: bool) -> Value {
     ];
     e("div", sj(r##"{"className":"glass","style":{"padding":18,"marginBottom":16,"borderColor":"rgba(59,130,246,0.18)","background":"linear-gradient(180deg,rgba(59,130,246,0.08),rgba(255,255,255,0.03))"}}"##), vec![
         e("div", sj(r##"{"style":{"display":"flex","justifyContent":"space-between","alignItems":"flex-start","gap":12,"marginBottom":14}}"##), vec![
-            e("div", json!({}), vec![
+            e("div", sj(r##"{}"##), vec![
                 e("p", sj(r##"{"style":{"fontSize":14,"fontWeight":800,"marginBottom":4}}"##), vec![d(tr, "Akıllı Özet", "Smart Summary")]),
                 e("p", sj(r##"{"style":{"fontSize":11,"color":"var(--sub)","lineHeight":1.45}}"##), vec![json!(if tr { format!("AI yorumuna temel olacak {n} içgörü hazır.") } else { format!("There are {n} core insights ready for AI analysis.") })]),
             ]),
@@ -549,7 +552,7 @@ fn ai_taslak(m: M, tr: bool) -> Value {
     let rozet = r##"{"style":{"fontSize":10,"fontWeight":800,"color":"var(--sub)","letterSpacing":"0.05em","textTransform":"uppercase","marginBottom":"¤0"}}"##;
     e("div", sj(r##"{"className":"glass","style":{"padding":18,"marginBottom":16,"borderColor":"rgba(6,255,165,0.14)","background":"linear-gradient(145deg,rgba(6,255,165,0.08),rgba(59,130,246,0.06) 52%,rgba(255,255,255,0.03))","boxShadow":"0 18px 40px rgba(6,255,165,0.06), 0 0 0 1px rgba(255,255,255,0.02) inset"}}"##), vec![
         e("div", sj(r##"{"style":{"display":"flex","justifyContent":"space-between","alignItems":"flex-start","gap":12,"marginBottom":14}}"##), vec![
-            e("div", json!({}), vec![
+            e("div", sj(r##"{}"##), vec![
                 e("span", sj(r##"{"style":{"display":"inline-flex","alignItems":"center","gap":6,"padding":"5px 9px","borderRadius":999,"background":"rgba(6,255,165,0.1)","border":"1px solid rgba(6,255,165,0.14)","fontSize":10,"fontWeight":800,"color":"var(--green)","letterSpacing":"0.05em","textTransform":"uppercase","marginBottom":10}}"##), vec![d(tr, "AI İçgörü", "AI Insight")]),
                 e("p", sj(r##"{"style":{"fontSize":18,"fontWeight":800,"letterSpacing":"-0.03em","marginBottom":6}}"##), vec![d(tr, "Bu Ayın AI Yorumu", "AI Reading for This Month")]),
                 e("p", sj(r##"{"style":{"fontSize":12,"color":"var(--sub)","lineHeight":1.6,"maxWidth":280}}"##), vec![dr.v("headline").clone()]),
@@ -606,7 +609,7 @@ fn ai_taslak(m: M, tr: bool) -> Value {
             liste(kayitli.iter().map(|it| {
                 e("div", sjv(r##"{"key":"¤0","style":{"padding":"12px 14px","borderRadius":"var(--radius-sm)","background":"rgba(255,255,255,0.03)","border":"1px solid var(--border)"}}"##, vec![it.v("id").clone()]), vec![
                     e("div", sj(r##"{"style":{"display":"flex","justifyContent":"space-between","alignItems":"flex-start","gap":10,"marginBottom":8}}"##), vec![
-                        e("div", json!({}), vec![
+                        e("div", sj(r##"{}"##), vec![
                             e("p", sj(r##"{"style":{"fontSize":12,"fontWeight":800,"color":"var(--txt)","marginBottom":3}}"##), vec![it.v("headline").clone()]),
                             e("p", sj(r##"{"style":{"fontSize":10,"color":"var(--sub)"}}"##), vec![json!(format!("{} • {}", js::string(Some(it.v("tsText"))), js::string(Some(it.v("mode")))))]),
                         ]),
@@ -670,18 +673,662 @@ fn gunluk_limit(m: M) -> Value {
 /// Ozet sekmesi.
 pub fn sekme(m: M) -> Value {
     let tr = m.s("lang") == "tr";
+    let mut cocuklar = vec![
+        yuva("jevAnomaly", vec![]),
+        ay_gezinme(m),
+        kartlar(m),
+        canli_ai(m, tr),
+        eger(js::dogru(Some(m.v("mi"))), || akilli_ozet(m, tr)),
+        eger(js::dogru(Some(m.v("draft"))), || ai_taslak(m, tr)),
+        eger(m.b("isCM") && m.n("cIn") > 0.0, || gunluk_limit(m)),
+    ];
+    cocuklar.extend(grafikler(m));
     e(
         "div",
         sj(r##"{"style":{"padding":"0 16px"},"className":"fade-in"}"##),
+        cocuklar,
+    )
+}
+
+// ---------------------------------------------------------------------------
+// v13.6: grafikler, yillik ozet, borc durumu (eski `ozetGrafik` yuvasi).
+// SVG sayilari JS ile ayni islem sirasiyla hesaplanir; React sayiyi `String(n)` ile yazar.
+// ---------------------------------------------------------------------------
+
+/// Sayi degeri (SVG ozelligi): JSON sayi, React `String(n)` yapar.
+fn n(x: f64) -> Value {
+    js::sayi(x)
+}
+
+/// JS `a + "," + b` gibi sayi metni.
+fn sm(x: f64) -> String {
+    js::sayi_metni(x)
+}
+
+const BOLUM: &str = r##"{"style":{"fontSize":13,"fontWeight":700,"color":"var(--sub)","letterSpacing":"0.06em","textTransform":"uppercase","marginBottom":12}}"##;
+const VERI_YOK: &str =
+    r##"{"style":{"color":"var(--dim)","fontSize":12,"textAlign":"center","padding":"20px 0"}}"##;
+
+fn lejant(renk: &str, golge: &str, etiket: &str) -> Value {
+    e(
+        "div",
+        sj(r##"{"style":{"display":"flex","alignItems":"center","gap":5}}"##),
         vec![
-            yuva("jevAnomaly", vec![]),
-            ay_gezinme(m),
-            kartlar(m),
-            canli_ai(m, tr),
-            eger(js::dogru(Some(m.v("mi"))), || akilli_ozet(m, tr)),
-            eger(js::dogru(Some(m.v("draft"))), || ai_taslak(m, tr)),
-            eger(m.b("isCM") && m.n("cIn") > 0.0, || gunluk_limit(m)),
-            yuva("ozetGrafik", vec![]),
+            e(
+                "div",
+                sjv(
+                    r##"{"style":{"width":10,"height":10,"borderRadius":3,"background":"¤0","boxShadow":"¤1"}}"##,
+                    vec![json!(renk), json!(golge)],
+                ),
+                vec![],
+            ),
+            e(
+                "span",
+                sj(r##"{"style":{"fontSize":10,"color":"var(--sub)","fontWeight":600}}"##),
+                vec![t(etiket)],
+            ),
         ],
     )
+}
+
+fn nakit_akisi(m: M) -> Value {
+    let cf = m.dm("cashflow");
+    let (w, hh, pad_l, pad_r, pad_t, pad_b) = (340.0, 160.0, 48.0, 12.0, 16.0, 32.0);
+    let c_w = w - pad_l - pad_r;
+    let c_h = hh - pad_t - pad_b;
+    let mut max_abs: f64 = 0.0;
+    for x in &cf {
+        if x.n("net").abs() > max_abs {
+            max_abs = x.n("net").abs();
+        }
+    }
+    if max_abs == 0.0 {
+        max_abs = 1.0;
+    }
+    let mid_y = pad_t + c_h / 2.0;
+    let len = cf.len() as f64;
+    let bar_w = js::min((c_w / len) * 0.55, 36.0);
+    let y_grid = [
+        yuvarla(max_abs),
+        yuvarla(max_abs / 2.0),
+        0.0,
+        -yuvarla(max_abs / 2.0),
+        -yuvarla(max_abs),
+    ];
+    let izgara: Vec<Value> = y_grid.iter().enumerate().map(|(i, &val)| {
+        let y = mid_y - (val / max_abs) * (c_h / 2.0);
+        let isaret = if val > 0.0 { "+" } else { "" };
+        let etiket = if val.abs() >= 1000.0 { format!("{isaret}{}K", sm(yuvarla(val / 1000.0))) } else { format!("{isaret}{}", sm(val)) };
+        let sifir = val == 0.0;
+        e("g", sjv(r##"{"key":"¤0"}"##, vec![json!(format!("yc{i}"))]), vec![
+            e("line", sjv(r##"{"x1":"¤0","y1":"¤1","x2":"¤2","y2":"¤3","stroke":"¤4","stroke-width":"¤5","stroke-dasharray":"¤6"}"##, vec![json!(n(pad_l)), json!(n(y)), json!(n(w - pad_r)), json!(n(y)), json!(if sifir {"rgba(255,255,255,0.15)"} else {"rgba(255,255,255,0.05)"}), json!(if sifir {json!(1.5)} else {json!(1)}), json!(if sifir {""} else {"4,4"})]), vec![]),
+            e("text", sjv(r##"{"x":"¤0","y":"¤1","text-anchor":"end","fill":"var(--dim)","font-size":"8","font-family":"var(--mono)"}"##, vec![json!(n(pad_l - 6.0)), json!(n(y + 3.5))]), vec![json!(etiket)]),
+        ])
+    }).collect();
+    let cubuklar: Vec<Value> = cf.iter().enumerate().map(|(i, x)| {
+        let net = x.n("net");
+        let cx = pad_l + ((c_w / len) * i as f64) + (c_w / len) / 2.0;
+        let pos = net >= 0.0;
+        let bar_h = js::max((net / max_abs).abs() * (c_h / 2.0), 2.0);
+        let bar_y = if pos { mid_y - bar_h } else { mid_y };
+        let deger = if net.abs() >= 1000.0 { json!(format!("{}K", sm(yuvarla(net.abs() / 1000.0)))) } else { sjv(r##"{"$x":"¤0","d":0}"##, vec![json!(n(net.abs()))]) };
+        e("g", sjv(r##"{"key":"¤0"}"##, vec![json!(format!("cf{i}"))]), vec![
+            e("rect", sjv(r##"{"x":"¤0","y":"¤1","width":"¤2","height":"¤3","rx":"4","fill":"¤4","style":{"filter":"¤5"}}"##, vec![json!(n(cx - bar_w / 2.0)), json!(n(bar_y)), json!(n(bar_w)), json!(n(bar_h)), json!(if pos {"url(#posGrad)"} else {"url(#negGrad)"}), json!(format!("drop-shadow(0 0 6px {})", if pos {"rgba(6,255,165,0.5)"} else {"rgba(255,68,102,0.5)"}))]), vec![]),
+            e("text", sjv(r##"{"x":"¤0","y":"¤1","text-anchor":"middle","fill":"var(--sub)","font-size":"9","font-weight":"600","font-family":"var(--font)"}"##, vec![json!(n(cx)), json!(n(hh - 8.0))]), vec![x.v("label").clone()]),
+            e("text", sjv(r##"{"x":"¤0","y":"¤1","text-anchor":"middle","fill":"¤2","font-size":"8","font-weight":"700","font-family":"var(--mono)"}"##, vec![json!(n(cx)), json!(n(if pos { bar_y - 4.0 } else { bar_y + bar_h + 10.0 })), json!(if pos {"var(--green)"} else {"var(--red)"})]), vec![json!(if net >= 0.0 { "+" } else { "-" }), deger]),
+        ])
+    }).collect();
+    e(
+        "div",
+        sj(r##"{"style":{"marginBottom":16}}"##),
+        vec![
+            e("p", sj(BOLUM), vec![t("cashflow")]),
+            e(
+                "div",
+                sj(r##"{"className":"glass","style":{"padding":16}}"##),
+                vec![
+                    e(
+                        "svg",
+                        sj(
+                            r##"{"width":"100%","viewBox":"0 0 340 160","style":{"overflow":"visible"}}"##,
+                        ),
+                        vec![
+                            e(
+                                "defs",
+                                sj(r##"{}"##),
+                                vec![
+                                    e(
+                                        "linearGradient",
+                                        sj(
+                                            r##"{"id":"posGrad","x1":"0","y1":"0","x2":"0","y2":"1"}"##,
+                                        ),
+                                        vec![
+                                            e(
+                                                "stop",
+                                                sj(r##"{"offset":"0%","stop-color":"#06ffa5"}"##),
+                                                vec![],
+                                            ),
+                                            e(
+                                                "stop",
+                                                sj(
+                                                    r##"{"offset":"100%","stop-color":"#00d084","stop-opacity":"0.6"}"##,
+                                                ),
+                                                vec![],
+                                            ),
+                                        ],
+                                    ),
+                                    e(
+                                        "linearGradient",
+                                        sj(
+                                            r##"{"id":"negGrad","x1":"0","y1":"0","x2":"0","y2":"1"}"##,
+                                        ),
+                                        vec![
+                                            e(
+                                                "stop",
+                                                sj(
+                                                    r##"{"offset":"0%","stop-color":"#ff4466","stop-opacity":"0.7"}"##,
+                                                ),
+                                                vec![],
+                                            ),
+                                            e(
+                                                "stop",
+                                                sj(r##"{"offset":"100%","stop-color":"#ff4466"}"##),
+                                                vec![],
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                            liste(izgara),
+                            liste(cubuklar),
+                        ],
+                    ),
+                    e(
+                        "div",
+                        sj(
+                            r##"{"style":{"display":"flex","gap":16,"justifyContent":"center","marginTop":8}}"##,
+                        ),
+                        vec![
+                            lejant("var(--green)", "0 0 6px var(--greenglow)", "pos_net"),
+                            lejant("var(--red)", "0 0 6px var(--redglow)", "neg_net"),
+                        ],
+                    ),
+                ],
+            ),
+        ],
+    )
+}
+
+/// Harcamasi olan kategoriler, tutara gore azalan (kararli siralama, JS `sort` gibi).
+fn sirali_kategoriler<'a>(m: M<'a>) -> Vec<(M<'a>, f64)> {
+    let cto = m.v("cTo");
+    let mut l: Vec<(M, f64)> = m
+        .dm("cats")
+        .into_iter()
+        .filter_map(|c| {
+            let v = cto.get(js::string(Some(c.v("id"))));
+            js::dogru(v).then(|| (c, js::number(v)))
+        })
+        .collect();
+    l.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    l
+}
+
+fn halka(m: M) -> Vec<Value> {
+    let tm = m.n("tM");
+    if tm == 0.0 {
+        return vec![e(
+            "p",
+            sj(
+                r##"{"style":{"color":"var(--dim)","fontSize":12,"textAlign":"center","padding":"20px 0"}}"##,
+            ),
+            vec![t("no_data")],
+        )];
+    }
+    let sirali = sirali_kategoriler(m);
+    let r = 52.0;
+    let circ = 2.0 * std::f64::consts::PI * r;
+    let mut offset = 0.0;
+    let halkalar: Vec<Value> = sirali.iter().map(|(c, v)| {
+        let pct = v / tm;
+        let dash_len = pct * circ;
+        let dash_off = -offset * circ;
+        offset += pct;
+        let renk = js::string(Some(c.v("color")));
+        e("circle", sjv(r##"{"key":"¤0","cx":65,"cy":65,"r":52,"fill":"none","stroke":"¤1","stroke-width":"20","stroke-dasharray":"¤2","stroke-dashoffset":"¤3","style":{"transform":"rotate(-90deg)","transformOrigin":"65px 65px","filter":"¤4"}}"##, vec![json!(c.v("id")), json!(c.v("color")), json!(format!("{} {}", sm(dash_len), sm(circ - dash_len))), json!(n(dash_off)), json!(format!("drop-shadow(0 0 4px {renk}88)"))]), vec![])
+    }).collect();
+    let ad = |c: &M| {
+        json!(format!(
+            "{} {}",
+            js::string(Some(c.v("icon"))),
+            js::string(Some(c.v("label")))
+        ))
+    };
+    let ilk6: Vec<Value> = sirali.iter().take(6).map(|(c, v)| {
+        let renk = js::string(Some(c.v("color")));
+        e("div", sjv(r##"{"key":"¤0","style":{"display":"flex","alignItems":"center","gap":6}}"##, vec![c.v("id").clone()]), vec![
+            e("div", sjv(r##"{"style":{"width":8,"height":8,"borderRadius":3,"background":"¤0","flexShrink":0,"boxShadow":"¤1"}}"##, vec![c.v("color").clone(), json!(format!("0 0 4px {renk}"))]), vec![]),
+            e("span", sj(r##"{"style":{"flex":1,"fontSize":11,"fontWeight":600,"overflow":"hidden","textOverflow":"ellipsis","whiteSpace":"nowrap"}}"##), vec![ad(c)]),
+            e("span", sj(r##"{"className":"num","style":{"fontSize":10,"color":"var(--sub)"}}"##), vec![k(vec![sjv(r##"{"$x":"¤0","d":0}"##, vec![json!(n((v / tm) * 100.0))]), json!("%")])]),
+        ])
+    }).collect();
+    let tum: Vec<Value> = sirali.iter().map(|(c, v)| {
+        let w = (v / tm) * 100.0;
+        e("div", sjv(r##"{"key":"¤0","style":{"display":"flex","alignItems":"center","gap":8,"padding":"8px 0","borderBottom":"1px solid var(--border)"}}"##, vec![c.v("id").clone()]), vec![
+            e("div", sjv(r##"{"style":{"width":10,"height":10,"borderRadius":3,"background":"¤0","flexShrink":0}}"##, vec![c.v("color").clone()]), vec![]),
+            e("span", sj(r##"{"style":{"flex":1,"fontSize":12,"fontWeight":600}}"##), vec![ad(c)]),
+            e("span", sj(r##"{"className":"num num-sm","style":{"color":"var(--sub)"}}"##), vec![para(&n(*v))]),
+            e("span", sj(r##"{"className":"num","style":{"fontSize":11,"color":"var(--dim)","width":36,"textAlign":"right","fontWeight":700}}"##), vec![k(vec![sjv(r##"{"$x":"¤0","d":0}"##, vec![json!(n(w))]), json!("%")])]),
+        ])
+    }).collect();
+    vec![e(
+        "div",
+        sj(r##"{"className":"glass","style":{"padding":16,"marginBottom":16}}"##),
+        vec![
+            e(
+                "div",
+                sj(r##"{"style":{"display":"flex","alignItems":"center","gap":16}}"##),
+                vec![
+                    e(
+                        "svg",
+                        sj(
+                            r##"{"width":"130","height":"130","viewBox":"0 0 130 130","style":{"flexShrink":0}}"##,
+                        ),
+                        vec![
+                            liste(halkalar),
+                            e(
+                                "circle",
+                                sj(r##"{"cx":"65","cy":"65","r":"36","fill":"var(--bg)"}"##),
+                                vec![],
+                            ),
+                            e(
+                                "text",
+                                sj(
+                                    r##"{"x":"65","y":"61","text-anchor":"middle","fill":"var(--txt)","font-size":"13","font-weight":"700","font-family":"var(--mono)"}"##,
+                                ),
+                                vec![sjv(r##"{"$f":"¤0","p":0}"##, vec![json!(m.v("tM"))])],
+                            ),
+                            e(
+                                "text",
+                                sj(
+                                    r##"{"x":"65","y":"75","text-anchor":"middle","fill":"var(--sub)","font-size":"8"}"##,
+                                ),
+                                vec![k(vec![
+                                    json!(js::string(Some(m.v("sym")))),
+                                    json!(" "),
+                                    t("total_lbl"),
+                                ])],
+                            ),
+                        ],
+                    ),
+                    e(
+                        "div",
+                        sj(
+                            r##"{"style":{"flex":1,"display":"flex","flexDirection":"column","gap":5}}"##,
+                        ),
+                        vec![liste(ilk6)],
+                    ),
+                ],
+            ),
+            e(
+                "div",
+                sj(r##"{"style":{"marginTop":14}}"##),
+                vec![liste(tum)],
+            ),
+        ],
+    )]
+}
+
+fn gunluk_trend(m: M) -> Value {
+    if m.n("mExLen") == 0.0 {
+        return e("p", sj(VERI_YOK), vec![t("no_data")]);
+    }
+    let eds = m.v("eDs");
+    let d_count = if m.b("isCM") {
+        m.n("today")
+    } else {
+        m.n("dim")
+    };
+    let mut gunler: Vec<(f64, f64)> = Vec::new();
+    let mut max_v: f64 = 0.0;
+    let mut i = 1.0;
+    while i <= d_count {
+        let v = eds
+            .get(sm(i))
+            .filter(|x| js::dogru(Some(x)))
+            .map_or(0.0, |x| js::number(Some(x)));
+        gunler.push((i, v));
+        if v > max_v {
+            max_v = v;
+        }
+        i += 1.0;
+    }
+    if max_v == 0.0 {
+        max_v = 1.0;
+    }
+    let (w, hh, pad_l, pad_r, pad_t, pad_b) = (332.0, 130.0, 40.0, 8.0, 8.0, 22.0);
+    let c_w = w - pad_l - pad_r;
+    let c_h = hh - pad_t - pad_b;
+    let len = gunler.len() as f64;
+    let step = c_w / js::max(1.0, len - 1.0);
+    let noktalar: Vec<String> = gunler
+        .iter()
+        .enumerate()
+        .map(|(i, (_, v))| {
+            format!(
+                "{},{}",
+                sm(pad_l + i as f64 * step),
+                sm(pad_t + c_h - (v / max_v) * c_h)
+            )
+        })
+        .collect();
+    let mut alan = noktalar.clone();
+    alan.push(format!(
+        "{},{}",
+        sm(pad_l + (len - 1.0) * step),
+        sm(pad_t + c_h)
+    ));
+    alan.push(format!("{},{}", sm(pad_l), sm(pad_t + c_h)));
+    let y_et = [0.0, yuvarla(max_v / 2.0), yuvarla(max_v)];
+    let izgara: Vec<Value> = y_et.iter().enumerate().map(|(i, &val)| {
+        let y = pad_t + c_h - (val / max_v) * c_h;
+        let et = if val >= 1000.0 { k(vec![sjv(r##"{"$x":"¤0","d":0}"##, vec![json!(n(val / 1000.0))]), json!("K")]) } else { n(val) };
+        e("g", sjv(r##"{"key":"¤0"}"##, vec![json!(format!("ty{i}"))]), vec![
+            e("line", sjv(r##"{"x1":"¤0","y1":"¤1","x2":"¤2","y2":"¤3","stroke":"rgba(255,255,255,0.06)","stroke-width":"1"}"##, vec![json!(n(pad_l)), json!(n(y)), json!(n(w - pad_r)), json!(n(y))]), vec![]),
+            e("text", sjv(r##"{"x":"¤0","y":"¤1","text-anchor":"end","fill":"var(--dim)","font-size":"8","font-family":"var(--mono)"}"##, vec![json!(n(pad_l - 5.0)), json!(n(y + 3.0))]), vec![et]),
+        ])
+    }).collect();
+    let son = gunler.len().saturating_sub(1);
+    let daireler: Vec<Value> = gunler.iter().enumerate().map(|(i, (_, v))| {
+        if *v == 0.0 {
+            return Value::Null;
+        }
+        e("circle", sjv(r##"{"key":"¤0","cx":"¤1","cy":"¤2","r":"3.5","fill":"#3b82f6","stroke":"var(--bg)","stroke-width":"2","style":{"filter":"drop-shadow(0 0 4px rgba(59,130,246,0.9))"}}"##, vec![json!(format!("td{i}")), json!(n(pad_l + i as f64 * step)), json!(n(pad_t + c_h - (v / max_v) * c_h))]), vec![])
+    }).collect();
+    let etiketler: Vec<Value> = gunler.iter().enumerate().filter(|(i, _)| *i == 0 || *i == son || i % 5 == 4).map(|(_, (d, _))| {
+        e("text", sjv(r##"{"key":"¤0","x":"¤1","y":"¤2","text-anchor":"middle","fill":"var(--dim)","font-size":"8","font-family":"var(--mono)"}"##, vec![json!(format!("tx{}", sm(*d))), json!(n(pad_l + (d - 1.0) * step)), json!(n(hh - 4.0))]), vec![n(*d)])
+    }).collect();
+    e(
+        "div",
+        sj(r##"{"className":"glass","style":{"padding":16,"marginBottom":16}}"##),
+        vec![e(
+            "svg",
+            sj(r##"{"width":"100%","viewBox":"0 0 332 130","style":{"overflow":"visible"}}"##),
+            vec![
+                e(
+                    "defs",
+                    sj(r##"{}"##),
+                    vec![e(
+                        "linearGradient",
+                        sj(r##"{"id":"trendGrad","x1":"0","y1":"0","x2":"0","y2":"1"}"##),
+                        vec![
+                            e(
+                                "stop",
+                                sj(
+                                    r##"{"offset":"0%","stop-color":"#3b82f6","stop-opacity":"0.4"}"##,
+                                ),
+                                vec![],
+                            ),
+                            e(
+                                "stop",
+                                sj(
+                                    r##"{"offset":"100%","stop-color":"#3b82f6","stop-opacity":"0"}"##,
+                                ),
+                                vec![],
+                            ),
+                        ],
+                    )],
+                ),
+                liste(izgara),
+                e(
+                    "polygon",
+                    sjv(
+                        r##"{"points":"¤0","fill":"url(#trendGrad)"}"##,
+                        vec![json!(alan.join(" "))],
+                    ),
+                    vec![],
+                ),
+                e(
+                    "polyline",
+                    sjv(
+                        r##"{"points":"¤0","fill":"none","stroke":"#3b82f6","stroke-width":"2.5","stroke-linecap":"round","stroke-linejoin":"round","style":{"filter":"drop-shadow(0 0 4px rgba(59,130,246,0.8))"}}"##,
+                        vec![json!(noktalar.join(" "))],
+                    ),
+                    vec![],
+                ),
+                liste(daireler),
+                liste(etiketler),
+            ],
+        )],
+    )
+}
+
+fn aylik_karsilastirma(m: M) -> Value {
+    let veri: Vec<M> = m
+        .dm("mComp")
+        .into_iter()
+        .filter(|x| x.n("expense") > 0.0 || x.n("income") > 0.0)
+        .collect();
+    if veri.len() < 2 {
+        return e(
+            "p",
+            sj(
+                r##"{"style":{"color":"var(--dim)","fontSize":12,"textAlign":"center","padding":"16px 0"}}"##,
+            ),
+            vec![t("need_2m")],
+        );
+    }
+    let mut max_v: f64 = 0.0;
+    for x in &veri {
+        if x.n("expense") > max_v {
+            max_v = x.n("expense");
+        }
+        if x.n("income") > max_v {
+            max_v = x.n("income");
+        }
+    }
+    if max_v == 0.0 {
+        max_v = 1.0;
+    }
+    let (w, hh, pad_l, pad_r, pad_t, pad_b) = (332.0, 170.0, 44.0, 8.0, 12.0, 32.0);
+    let c_w = w - pad_l - pad_r;
+    let c_h = hh - pad_t - pad_b;
+    let bar_gap = c_w / veri.len() as f64;
+    let bar_w = js::min(bar_gap * 0.35, 26.0);
+    let y_et = [0.0, yuvarla(max_v / 2.0), yuvarla(max_v)];
+    let izgara: Vec<Value> = y_et.iter().enumerate().map(|(i, &val)| {
+        let y = pad_t + c_h - (val / max_v) * c_h;
+        let et = if val >= 1000.0 { k(vec![sjv(r##"{"$x":"¤0","d":0}"##, vec![json!(n(val / 1000.0))]), json!("K")]) } else { n(val) };
+        e("g", sjv(r##"{"key":"¤0"}"##, vec![json!(format!("my{i}"))]), vec![
+            e("line", sjv(r##"{"x1":"¤0","y1":"¤1","x2":"¤2","y2":"¤3","stroke":"rgba(255,255,255,0.06)","stroke-width":"1"}"##, vec![json!(n(pad_l)), json!(n(y)), json!(n(w - pad_r)), json!(n(y))]), vec![]),
+            e("text", sjv(r##"{"x":"¤0","y":"¤1","text-anchor":"end","fill":"var(--dim)","font-size":"8","font-family":"var(--mono)"}"##, vec![json!(n(pad_l - 5.0)), json!(n(y + 3.0))]), vec![et]),
+        ])
+    }).collect();
+    let cubuklar: Vec<Value> = veri.iter().enumerate().map(|(i, x)| {
+        let cx = pad_l + bar_gap * i as f64 + bar_gap / 2.0;
+        let h_exp = (x.n("expense") / max_v) * c_h;
+        let h_inc = (x.n("income") / max_v) * c_h;
+        e("g", sjv(r##"{"key":"¤0"}"##, vec![json!(format!("mb{i}"))]), vec![
+            eger(x.n("income") > 0.0, || e("rect", sjv(r##"{"x":"¤0","y":"¤1","width":"¤2","height":"¤3","rx":"4","fill":"#06ffa5","opacity":"0.7","style":{"filter":"drop-shadow(0 0 4px rgba(6,255,165,0.4))"}}"##, vec![json!(n(cx - bar_w - 1.0)), json!(n(pad_t + c_h - h_inc)), json!(n(bar_w)), json!(n(h_inc))]), vec![])),
+            e("rect", sjv(r##"{"x":"¤0","y":"¤1","width":"¤2","height":"¤3","rx":"4","fill":"#3b82f6","style":{"filter":"drop-shadow(0 0 4px rgba(59,130,246,0.4))"}}"##, vec![json!(n(cx + 1.0)), json!(n(pad_t + c_h - h_exp)), json!(n(bar_w)), json!(n(js::max(h_exp, 2.0)))]), vec![]),
+            e("text", sjv(r##"{"x":"¤0","y":"¤1","text-anchor":"middle","fill":"var(--sub)","font-size":"9","font-weight":"700","font-family":"var(--font)"}"##, vec![json!(n(cx)), json!(n(hh - 16.0))]), vec![x.v("label").clone()]),
+            e("text", sjv(r##"{"x":"¤0","y":"¤1","text-anchor":"middle","fill":"var(--dim)","font-size":"7","font-family":"var(--font)"}"##, vec![json!(n(cx)), json!(n(hh - 4.0))]), vec![x.v("year").clone()]),
+        ])
+    }).collect();
+    let satirlar: Vec<Value> = veri.iter().map(|x| {
+        let sr = x.v("savingRate");
+        e("div", sjv(r##"{"key":"¤0","style":{"display":"flex","alignItems":"center","gap":8,"padding":"5px 0","borderBottom":"1px solid var(--border)"}}"##, vec![x.v("key").clone()]), vec![
+            e("span", sj(r##"{"className":"num","style":{"fontSize":10,"fontWeight":700,"width":30,"color":"var(--sub)"}}"##), vec![x.v("label").clone()]),
+            e("span", sj(r##"{"className":"num","style":{"fontSize":10,"color":"var(--green)","width":70}}"##), vec![if x.n("income") > 0.0 { para(x.v("income")) } else { json!("—") }]),
+            e("span", sj(r##"{"className":"num","style":{"fontSize":10,"color":"var(--red)","flex":1}}"##), vec![para(x.v("expense"))]),
+            eger(!sr.is_null(), || e("span", sjv(r##"{"className":"num","style":{"fontSize":10,"fontWeight":700,"color":"¤0"}}"##, vec![json!(if js::number(Some(sr)) >= 0.0 { "var(--green)" } else { "var(--red)" })]), vec![json!("%"), sr.clone()])),
+        ])
+    }).collect();
+    e(
+        "div",
+        sj(r##"{"className":"glass","style":{"padding":16,"marginBottom":16}}"##),
+        vec![
+            e(
+                "svg",
+                sj(r##"{"width":"100%","viewBox":"0 0 332 170","style":{"overflow":"visible"}}"##),
+                vec![liste(izgara), liste(cubuklar)],
+            ),
+            e(
+                "div",
+                sj(
+                    r##"{"style":{"display":"flex","gap":16,"justifyContent":"center","marginTop":8}}"##,
+                ),
+                vec![
+                    lejant("var(--green)", "0 0 4px var(--greenglow)", "income_label"),
+                    lejant("var(--blue)", "0 0 4px var(--blueglow)", "expense_label"),
+                ],
+            ),
+            e(
+                "div",
+                sj(
+                    r##"{"style":{"marginTop":12,"display":"flex","flexDirection":"column","gap":3}}"##,
+                ),
+                vec![liste(satirlar)],
+            ),
+        ],
+    )
+}
+
+fn yillik(m: M) -> Value {
+    let a = m.m("annual");
+    if !(a.n("income") > 0.0 || a.n("expense") > 0.0) {
+        return Value::Null;
+    }
+    let kutu = |etiket: &str, ic: Value, renk: &str| {
+        e(
+            "div",
+            sj(r##"{}"##),
+            vec![
+                e(
+                    "p",
+                    sj(
+                        r##"{"style":{"fontSize":10,"color":"rgba(255,255,255,0.5)","fontWeight":600,"marginBottom":3}}"##,
+                    ),
+                    vec![t(etiket)],
+                ),
+                e(
+                    "p",
+                    sjv(
+                        r##"{"className":"num","style":{"fontSize":16,"fontWeight":800,"color":"¤0"}}"##,
+                        vec![json!(renk)],
+                    ),
+                    vec![ic],
+                ),
+            ],
+        )
+    };
+    let net_pos = a.n("net") >= 0.0;
+    let oran = a.v("rate");
+    let tc = a.m("topCat");
+    e(
+        "div",
+        sj(r##"{"className":"annual-card","style":{"marginBottom":16}}"##),
+        vec![
+            e(
+                "p",
+                sj(
+                    r##"{"style":{"fontSize":11,"fontWeight":700,"color":"rgba(255,255,255,0.5)","letterSpacing":"0.06em","textTransform":"uppercase","marginBottom":14}}"##,
+                ),
+                vec![k(vec![
+                    json!(js::string(Some(m.v("year")))),
+                    json!(" — "),
+                    t("annual_summary"),
+                ])],
+            ),
+            e(
+                "div",
+                sj(
+                    r##"{"style":{"display":"grid","gridTemplateColumns":"1fr 1fr","gap":8,"marginBottom":12}}"##,
+                ),
+                vec![
+                    kutu("annual_income", para(a.v("income")), "#06ffa5"),
+                    kutu("annual_expense", para(a.v("expense")), "#ff4466"),
+                    kutu(
+                        "annual_savings",
+                        para(a.v("net")),
+                        if net_pos { "#06ffa5" } else { "#ff4466" },
+                    ),
+                    kutu(
+                        "savings_rate",
+                        if oran.is_null() {
+                            json!("—")
+                        } else {
+                            json!(format!("%{}", js::string(Some(oran))))
+                        },
+                        "#f59e0b",
+                    ),
+                ],
+            ),
+            eger(js::dogru(Some(tc.0)), || {
+                e(
+                    "div",
+                    sj(
+                        r##"{"style":{"display":"flex","alignItems":"center","gap":8,"padding":"8px 12px","borderRadius":"var(--radius-xs)","background":"rgba(255,255,255,0.07)"}}"##,
+                    ),
+                    vec![
+                        e(
+                            "span",
+                            sj(r##"{"style":{"fontSize":16}}"##),
+                            vec![tc.v("icon").clone()],
+                        ),
+                        e(
+                            "span",
+                            sj(
+                                r##"{"style":{"fontSize":11,"color":"rgba(255,255,255,0.7)","fontWeight":600}}"##,
+                            ),
+                            vec![k(vec![t("top_cat"), json!(": ")])],
+                        ),
+                        e(
+                            "span",
+                            sj(r##"{"style":{"fontSize":12,"color":"#fff","fontWeight":700}}"##),
+                            vec![tc.v("label").clone()],
+                        ),
+                    ],
+                )
+            }),
+        ],
+    )
+}
+
+fn borc_durumu(m: M) -> Vec<Value> {
+    let kartlar: Vec<Value> = m.dm("debts").iter().map(|b| {
+        let total = b.n("total");
+        let p = if total > 0.0 { js::min(100.0, (b.n("paid") / total) * 100.0) } else { 0.0 };
+        e("div", sjv(r##"{"key":"¤0","className":"glass","style":{"padding":14,"marginBottom":8}}"##, vec![b.v("id").clone()]), vec![
+            e("div", sj(r##"{"style":{"display":"flex","justifyContent":"space-between","marginBottom":8}}"##), vec![
+                e("span", sj(r##"{"style":{"fontSize":13,"fontWeight":700}}"##), vec![json!(format!("{} {}", js::string(Some(b.v("icon"))), js::string(Some(b.v("label")))))]),
+                e("span", sj(r##"{"className":"num glow-green","style":{"fontSize":12,"fontWeight":700}}"##), vec![k(vec![sjv(r##"{"$x":"¤0","d":1}"##, vec![json!(n(p))]), json!("%")])]),
+            ]),
+            e("div", sj(r##"{"style":{"height":8,"background":"var(--card2)","borderRadius":4,"overflow":"hidden","marginBottom":8}}"##), vec![
+                e("div", sjv(r##"{"style":{"height":"100%","width":"¤0","background":"linear-gradient(90deg,var(--green),#00d084)","borderRadius":4,"transition":"width 0.5s","boxShadow":"0 0 8px rgba(6,255,165,0.4)"}}"##, vec![json!(format!("{}%", sm(p)))]), vec![]),
+            ]),
+            e("div", sj(r##"{"style":{"display":"flex","justifyContent":"space-between"}}"##), vec![
+                e("span", sj(r##"{"className":"num","style":{"fontSize":11,"color":"var(--green)"}}"##), vec![k(vec![para(b.v("paid")), json!(" "), t("paid_sfx")])]),
+                e("span", sj(r##"{"className":"num","style":{"fontSize":11,"color":"var(--red)"}}"##), vec![k(vec![para(&n(js::max(0.0, total - b.n("paid")))), json!(" "), t("left_sfx")])]),
+            ]),
+        ])
+    }).collect();
+    vec![e("p", sj(BOLUM), vec![t("debt_status")]), liste(kartlar)]
+}
+
+/// Grafik bolumleri (eski `ozetGrafikUi` parcasi): ozet sekmesinin kalan cocuklari.
+fn grafikler(m: M) -> Vec<Value> {
+    let mut v = vec![
+        eger(m.d("cashflow").len() >= 2, || nakit_akisi(m)),
+        e("p", sj(BOLUM), vec![t("cat_dist")]),
+    ];
+    v.extend(halka(m));
+    v.push(e("p", sj(BOLUM), vec![t("daily_trend")]));
+    v.push(gunluk_trend(m));
+    v.push(e("p", sj(BOLUM), vec![t("monthly_comp")]));
+    v.push(aylik_karsilastirma(m));
+    v.push(yillik(m));
+    v.extend(borc_durumu(m));
+    v.push(e("div", sj(r##"{"style":{"height":16}}"##), vec![]));
+    v
 }
