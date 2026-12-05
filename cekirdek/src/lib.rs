@@ -9,6 +9,7 @@
 //! WASM arayuzu tek giristir: `pk_cagir(ad, argumanlar_json) -> sonuc_json`. JSON'da olmayan
 //! `undefined` / `NaN` / `Infinity` JS yukleyicisinde nobetci nesnelere cevrilir (bkz. `js`).
 
+pub mod gorunum;
 pub mod jev;
 pub mod jev_mantik;
 pub mod js;
@@ -76,6 +77,7 @@ pub fn cagir(ad: &str, args: &[Value]) -> Result<Value, String> {
         "jevLocalAnswer" => jev::local_answer(a(0), a(1)),
         "jevNorm" => json!(jev::norm(a(0))),
         "jevTokens" => json!(jev::tokens(a(0))),
+        "gorunum" => gorunum::ciz(&js::string(a(0)), a(1))?,
         "jevNormalizeAnswers" => jev_mantik::normalize_answers(a(0), a(1)),
         "jevParseLoose" => jev_mantik::parse_loose(&js::string(a(0))),
         "jevExtractAmount" => jev_mantik::extract_amount(a(0)),
@@ -153,6 +155,7 @@ pub const FONKSIYONLAR: &[&str] = &[
     "jevDailySeries",
     "jevScanAnomalies",
     "jevAnomalyToPrompt",
+    "gorunum",
 ];
 
 // ─── WASM disa aktarimi ───

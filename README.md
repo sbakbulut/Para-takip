@@ -3,8 +3,26 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.1` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 378 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.2` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 390 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Harcama sekmesi görünümü Rust'ta (v13.2)
+
+**💸 Harcama** sekmesinin HTML ağacı artık Rust'ta üretilir (`cekirdek/src/gorunum.rs`,
+`cekirdek/src/gorunum/harcama.rs`). React yalnız çizer; durum (`useState`) ve yan etkiler JS'te kalır.
+
+- **Biçim:** Rust bir "sanal ağaç" JSON'u döner: `["etiket", {özellikler}, çocuklar...]`.
+  Özel nesneler: `$t` çeviri, `$f` para biçimi (`Intl`), `$k` metin birleştirme, `$l` anahtarlı liste,
+  `$s` JS yuvası (Jev paneli), `$h` olay işleyicisi, `$r` React `ref`.
+- **JS tarafı:** `pkGorunum` ağacı `React.createElement` çağrılarına çevirir; `pkHarcamaModel()`
+  modeli, `pkH` işleyicileri verir. Eski `expRow` ve `recurringSection` gövdesi kaldırıldı.
+- **Eşdeğerlik:** `tests/test-arayuz.js` eski arayüzü (`tests/eski-v13.1.html`, uygulamada yüklenmez)
+  ve yenisini aynı sabit saat ve aynı `Math.random` tohumuyla açar. 6 senaryoda (ekleme, takvim + arama,
+  satır düzenle/çoğalt/sil, kategori düzenleme, tekrarlayan ödemeler, İngilizce + USD) her adımdan sonra
+  `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
+- **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
+  WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
+- Sıradaki sekmeler: Borç, Bütçe, Özet, Ayarlar (her biri ayrı sürüm ve eşdeğerlik testiyle).
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -81,9 +99,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
+== test-arayuz.js:        ALL PASS  12/12
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 378 kontrol, 0 hata
+TAMAMI GECTI — 390 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)

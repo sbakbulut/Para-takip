@@ -1,0 +1,167 @@
+/**
+ * test-arayuz.js — Rust gorunumu ile ESKI React/htm arayuzunun DOM esdegerligi.
+ *
+ * tests/eski-v13.1.html (arayuz Rust'a tasinmadan onceki surum) ve index.html ayni sabit saat
+ * (simdi) ve ayni Math.random tohumuyla jsdom'da acilir. Her adimda AYNI kullanici eylemi iki
+ * pencereye uygulanir; #root innerHTML ve localStorage birebir karsilastirilir.
+ */
+const path = require("path");
+const { createSuite } = require("./tiny");
+const { boot, click } = require("./harness");
+
+const s = createSuite("test-arayuz.js");
+const ESKI = path.join(__dirname, "eski-v13.1.html");
+const SIMDI = new Date(2026, 2, 18, 12, 30, 0).getTime(); /* yerel saat: 18 Mart 2026 */
+const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function depo(w) {
+  const o = {};
+  for (let i = 0; i < w.localStorage.length; i++) {
+    const k = w.localStorage.key(i);
+    if (k !== "pk_last_date" && !/^pk_jev_/.test(k)) o[k] = w.localStorage.getItem(k);
+  }
+  return o;
+}
+const kok = (w) => w.document.getElementById("root").innerHTML;
+
+function fark(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return "konum " + i + "\n  eski: " + JSON.stringify(a.slice(Math.max(0, i - 120), i + 160)) +
+    "\n  yeni: " + JSON.stringify(b.slice(Math.max(0, i - 120), i + 160));
+}
+
+/* Tam metinli ya da metni iceren n. dugme */
+function dugme(w, metin, n = 0, tam = false) {
+  const l = Array.from(w.document.querySelectorAll("button"))
+    .filter((b) => (tam ? (b.textContent || "").trim() === metin : (b.textContent || "").indexOf(metin) !== -1));
+  return l[n];
+}
+function yaz(w, el, deger) {
+  const set = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value").set;
+  set.call(el, deger);
+  el.dispatchEvent(new w.Event("input", { bubbles: true }));
+}
+function enter(w, el) {
+  el.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+}
+const girdi = (w, ph) => Array.from(w.document.querySelectorAll("input")).find((i) => i.placeholder === ph);
+
+async function senaryo(ad, ayar, adimlar) {
+  const ortak = Object.assign({ simdi: SIMDI, tohum: 7, confirmAnswer: true }, ayar);
+  const eski = await boot(Object.assign({ dosya: ESKI }, ortak));
+  const yeni = await boot(ortak);
+  await bekle(60);
+  let ilk = null, n = 0;
+  const karsilastir = (adim) => {
+    n++;
+    const a = kok(eski), b = kok(yeni);
+    if (a !== b && !ilk) ilk = adim + " (DOM): " + fark(a, b);
+    const da = JSON.stringify(depo(eski)), db = JSON.stringify(depo(yeni));
+    if (da !== db && !ilk) ilk = adim + " (localStorage): " + fark(da, db);
+  };
+  karsilastir("acilis");
+  for (const [adimAd, f] of adimlar) {
+    let hata = null;
+    for (const w of [eski, yeni]) {
+      try { f(w); } catch (e) { hata = e; }
+    }
+    if (hata && !ilk) ilk = adimAd + ": eylem hatasi: " + hata.message;
+    await bekle(40);
+    karsilastir(adimAd);
+  }
+  s.ok(ad + ": " + n + " adimda eski arayuzle ayni DOM + depo", !ilk, ilk || "");
+  const hatalar = (yeni.__consoleErrors || []).map((e) => e.message || String(e));
+  s.ok(ad + ": yeni arayuzde konsol hatasi yok", hatalar.length === 0, hatalar.slice(0, 3).join(" | "));
+  eski.close();
+  yeni.close();
+}
+
+(async () => {
+  const tutar = (w) => w.document.querySelector('input[inputmode="decimal"][placeholder="0"]');
+
+  await senaryo("harcama ekleme", {}, [
+    ["tutar yaz", (w) => yaz(w, tutar(w), "1.250,50")],
+    ["not yaz", (w) => yaz(w, girdi(w, "Not ekle (isteğe bağlı)") || w.document.querySelectorAll("input.inp-field")[0], "Migros market alisverisi")],
+    ["kategori sec", (w) => click(w, w.document.querySelectorAll(".cat-pill")[2])],
+    ["ekle", (w) => click(w, w.document.querySelector(".btn-primary"))],
+    ["tutar 2", (w) => yaz(w, tutar(w), "80")],
+    ["enter ile kaydet", (w) => enter(w, tutar(w))],
+    ["sablon icin tutar", (w) => yaz(w, tutar(w), "45")],
+    ["sablon kaydet", (w) => click(w, dugme(w, "Şablon"))],
+    ["sablon duzenle ac", (w) => click(w, dugme(w, "Düzenle", 0, true))],
+    ["sablon sil", (w) => click(w, dugme(w, "×", 0, true))],
+  ]);
+
+  await senaryo("takvim + arama", {}, [
+    ["onceki ay", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["gun sec 10", (w) => click(w, Array.from(w.document.querySelectorAll(".cal-day")).find((b) => b.textContent.trim() === "10"))],
+    ["sonraki ay", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["hizli: dun", (w) => click(w, dugme(w, "Dün", 0, true))],
+    ["hizli: bugun", (w) => click(w, dugme(w, "Bugün", 0, true))],
+    ["arama ac", (w) => click(w, dugme(w, "🔍", 0, true))],
+    ["arama yaz", (w) => yaz(w, w.document.querySelectorAll("input.inp-field")[1], "market")],
+    ["kategori filtresi", (w) => click(w, dugme(w, "🛒", 1, true) || dugme(w, "🛒", 0, true))],
+    ["tum kategoriler", (w) => click(w, dugme(w, "Tümü", 0, true))],
+    ["sonuc yok", (w) => yaz(w, w.document.querySelectorAll("input.inp-field")[1], "zzzz-yok")],
+    ["arama kapat", (w) => click(w, dugme(w, "✕", 0, true))],
+  ]);
+
+  await senaryo("harcama satiri", {}, [
+    ["hizli: dun", (w) => click(w, dugme(w, "Dün", 0, true))],
+    ["satir duzenle", (w) => click(w, w.document.querySelectorAll(".exp-row button")[0])],
+    ["tutar degistir", (w) => yaz(w, w.document.querySelector(".edit-overlay input"), "999")],
+    ["kategori degistir", (w) => click(w, w.document.querySelectorAll(".edit-overlay button")[3])],
+    ["kaydet", (w) => click(w, w.document.querySelector(".edit-overlay").lastElementChild.firstElementChild)],
+    ["cogalt", (w) => click(w, w.document.querySelectorAll(".exp-row button")[1])],
+    ["sil", (w) => click(w, w.document.querySelectorAll(".exp-row button")[2])],
+    ["duzenle (2)", (w) => click(w, w.document.querySelectorAll(".exp-row button")[0])],
+    ["iptal", (w) => click(w, w.document.querySelector(".edit-overlay").lastElementChild.lastElementChild)],
+  ]);
+
+  const yeniAd = (w) => w.document.querySelector('input.inp-field[placeholder="' + "Kalem adı" + '"]');
+  await senaryo("kategori duzenleme", {}, [
+    ["duzenle ac", (w) => click(w, dugme(w, "⚙️ Düzenle", 0, true))],
+    ["ikon paneli", (w) => click(w, w.document.querySelectorAll('button[aria-label="Yukarı taşı"]')[1].parentElement.parentElement.querySelector("button"))],
+    ["ikon sec", (w) => click(w, dugme(w, "🎁", 0, true))],
+    ["ikon paneli (2)", (w) => click(w, w.document.querySelectorAll('button[aria-label="Yukarı taşı"]')[1].parentElement.parentElement.querySelector("button"))],
+    ["renk sec", (w) => click(w, Array.from(w.document.querySelectorAll("button")).filter((b) => b.style.width === "28px")[5])],
+    ["ad duzenle", (w) => click(w, w.document.querySelectorAll('button[aria-label="Yukarı taşı"]')[2].parentElement.parentElement.querySelector("span"))],
+    ["ad yaz", (w) => yaz(w, w.document.querySelector('input.inp-field[type="text"]:not([placeholder])'), "Yeni Ad")],
+    ["ad enter", (w) => enter(w, w.document.querySelector('input.inp-field[type="text"]:not([placeholder])'))],
+    ["asagi tasi", (w) => click(w, w.document.querySelectorAll('button[aria-label="Aşağı taşı"]')[0])],
+    ["sil", (w) => click(w, dugme(w, "×", 2, true))],
+    ["yeni kategori", (w) => click(w, dugme(w, "Yeni Gider Kalemi"))],
+    ["yeni ad", (w) => yaz(w, yeniAd(w), "Hobi")],
+    ["ikon secici", (w) => click(w, yeniAd(w).previousElementSibling)],
+    ["yeni ikon", (w) => click(w, yeniAd(w).parentElement.nextElementSibling.children[7])],
+    ["yeni renk", (w) => click(w, Array.from(yeniAd(w).parentElement.parentElement.querySelectorAll("button")).filter((b) => b.style.width === "28px")[3])],
+    ["ekle", (w) => click(w, yeniAd(w).parentElement.parentElement.lastElementChild.firstElementChild)],
+    ["bitti", (w) => click(w, dugme(w, "✓ Tamam", 0, true))],
+  ]);
+
+  await senaryo("tekrarlayan odemeler", {}, [
+    ["form ac", (w) => click(w, dugme(w, "+ Yeni", 0, true))],
+    ["etiket", (w) => yaz(w, w.document.querySelectorAll(".glass input")[0], "Internet")],
+    ["tutar", (w) => yaz(w, w.document.querySelectorAll(".glass input")[1], "349,90")],
+    ["gun", (w) => yaz(w, w.document.querySelector('.glass input[type="number"]'), "28")],
+    ["kategori", (w) => click(w, w.document.querySelectorAll(".glass div button")[2])],
+    ["kaydet", (w) => click(w, dugme(w, "Kaydet", 0, true))],
+    ["bekleyen: ekle", (w) => { const b = dugme(w, "Ekle", 0, true); if (b && b.style.fontSize === "11px") click(w, b); }],
+    ["duzenle", (w) => click(w, Array.from(w.document.querySelectorAll("button")).filter((b) => b.textContent.trim() === "✏️").pop())],
+    ["etiket degistir", (w) => yaz(w, w.document.querySelector('input[autofocus], input.inp-field[type="text"]:not([placeholder])'), "Fiber")],
+    ["kaydet (duzenleme)", (w) => click(w, dugme(w, "✓ Kaydet", 0, true))],
+    ["sil", (w) => click(w, Array.from(w.document.querySelectorAll("button")).filter((b) => b.textContent.trim() === "×").pop())],
+  ]);
+
+  await senaryo("ingilizce + dolar", { storage: { pk_lang: "en", pk_cur: "USD" } }, [
+    ["amount", (w) => yaz(w, tutar(w), "12.5")],
+    ["previous month", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["day 3", (w) => click(w, Array.from(w.document.querySelectorAll(".cal-day")).find((b) => b.textContent.trim() === "3"))],
+    ["add", (w) => click(w, w.document.querySelector(".btn-primary"))],
+    ["new recurring", (w) => click(w, dugme(w, "+ New", 0, true))],
+    ["search", (w) => click(w, dugme(w, "🔍", 0, true))],
+  ]);
+
+  s.done();
+})().catch((e) => { console.error(e); process.exit(1); });

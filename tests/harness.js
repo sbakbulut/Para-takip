@@ -28,8 +28,8 @@ const VENDOR = () => [
 ];
 
 /* index.html'i oku, 3 CDN <script src> etiketini yerel UMD icerikle degistir. */
-function appHtml() {
-  let html = fs.readFileSync(APP, "utf8");
+function appHtml(dosya) {
+  let html = fs.readFileSync(dosya || APP, "utf8");
   const [react, reactDom, htm] = VENDOR();
   const swaps = [
     [/<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/react\/[^"]*"><\/script>/,
@@ -48,6 +48,19 @@ function appHtml() {
 
 /* Uygulamanin ihtiyac duydugu tarayici API'lerini tamamla. */
 function polyfill(window, opts) {
+  /* simdi: sabit saat (ms) — eski/yeni arayuz karsilastirmasi icin; tohum: deterministik Math.random */
+  if (opts && opts.simdi !== undefined) {
+    const Gercek = window.Date, T = opts.simdi;
+    class SabitDate extends Gercek {
+      constructor(...a) { if (a.length === 0) super(T); else super(...a); }
+      static now() { return T; }
+    }
+    window.Date = SabitDate;
+  }
+  if (opts && opts.tohum !== undefined) {
+    let x = opts.tohum >>> 0;
+    window.Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+  }
   /* Node webcrypto: jsdom'in crypto'sunda subtle YOK, defineProperty ile devral. */
   const webcrypto = require("crypto").webcrypto;
   try {
@@ -94,6 +107,9 @@ function polyfill(window, opts) {
  *   promptAnswers  : ["kasa-parolasi", ...] sirali window.prompt cevaplari
  *   fetch          : (url, init, window) => Promise  ozel fetch
  *   skipRenderWait : React render'ini beklemeyi atla
+ *   dosya          : index.html yerine baska bir HTML (ör. tests/eski-v13.1.html)
+ *   simdi          : sabit saat (ms); new Date() / Date.now() bunu dondurur
+ *   tohum          : Math.random icin sabit tohum
  */
 async function boot(opts = {}) {
   const errors = [];
@@ -101,7 +117,7 @@ async function boot(opts = {}) {
   vc.on("jsdomError", (e) => errors.push(e));
   vc.on("error", (...a) => errors.push(new Error("console.error: " + a.join(" "))));
 
-  const html = appHtml();
+  const html = appHtml(opts.dosya);
   const url = "http://localhost:8080/index.html" + (opts.search || "");
   const dom = new JSDOM(html, {
     url,
