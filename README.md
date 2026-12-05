@@ -3,8 +3,33 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v12.9` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 352 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.0` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 377 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Jev mantık katmanı Rust'ta (v13.0)
+
+Jev'in **karar mantığı** da Rust/WASM çekirdeğine taşındı (`cekirdek/src/jev_mantik.rs`).
+Arayüz ve davranış aynı; JS'te yalnız ince sarmalayıcılar kaldı.
+
+| Fonksiyon | Görev |
+|---|---|
+| `jevNormalizeAnswers`, `jevParseLoose` | uzak yanıtı tipli doğrulama, güvenli JSON ayrıştırma |
+| `jevExtractAmount`, `jevCleanNote` | serbest metinden tutar ve not (JS RegExp anlamı, UTF-16 indeks) |
+| `jevHistoryStats`, `jevCategoryLogits`, `jevCategoryQuestions`, `jevCategorizeCompose` | kategori önerisi (Modül 2), sözlük `JEV_LEX` dahil |
+| `jevKeywordHits`, `jevGateState`, `jevGateQuestions`, `jevComposeGateVerdict` | harcama risk kapısı (Modül 1) |
+| yerleşik skorlayıcılar (`catPick`, `catReview`, `gate*`) | `jevRegisterScorer` ile JS kaydına Rust işlevi olarak bağlı |
+| `jevDayList`, `jevDailySeries`, `jevScanAnomalies`, `jevAnomalyToPrompt` | arka plan anomali taraması (Modül 3), takvim aritmetiği dahil |
+
+- JS'te kalanlar: `Date.now()` / `Date.parse` / `tdy()` (sarmalayıcı argüman olarak verir),
+  `JEV_CONFIG` eşikleri (argüman), `jevAskLocal` / `jevAsk` düzenleyicileri, uzak (ağ) katman,
+  `jevAnomalyText` (`Intl` para biçimi).
+- **Eşdeğerlik:** `tests/test-cekirdek.js` 21 yeni karşılaştırma ile ~32.000 rastgele girdide
+  Rust sonucunu eski JS koduyla (`tests/eski-jev-mantik.js`, `index.html`'den aynen kopya,
+  uygulamada yüklenmez) karşılaştırır; uygulama sarmalayıcıları (`w.jevX`) üzerinden çağrılır.
+  Anomali taramasında 7 anomali türünün hepsi üretilir: hepsi aynı.
+- Korunan eski davranış: anomali sıralamasında `rank.high` 0 olduğu için `(rank||9)` "high"ı
+  sona koyar (görünen sıra değişmesin diye aynen korundu).
+- WASM 376 KB (gzip ~140 KB).
 
 ## Rust/WebAssembly çekirdek (v12.9)
 
@@ -54,9 +79,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-sync.js:          ALL PASS  75/75
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
+== test-cekirdek.js:      ALL PASS  64/64
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 313 kontrol, 0 hata
+TAMAMI GECTI — 377 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)

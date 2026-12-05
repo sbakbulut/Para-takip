@@ -10,6 +10,7 @@
 //! `undefined` / `NaN` / `Infinity` JS yukleyicisinde nobetci nesnelere cevrilir (bkz. `js`).
 
 pub mod jev;
+pub mod jev_mantik;
 pub mod js;
 mod nfd_tablo;
 pub mod sayi;
@@ -75,6 +76,23 @@ pub fn cagir(ad: &str, args: &[Value]) -> Result<Value, String> {
         "jevLocalAnswer" => jev::local_answer(a(0), a(1)),
         "jevNorm" => json!(jev::norm(a(0))),
         "jevTokens" => json!(jev::tokens(a(0))),
+        "jevNormalizeAnswers" => jev_mantik::normalize_answers(a(0), a(1)),
+        "jevParseLoose" => jev_mantik::parse_loose(&js::string(a(0))),
+        "jevExtractAmount" => jev_mantik::extract_amount(a(0)),
+        "jevCleanNote" => json!(jev_mantik::clean_note(a(0), a(1))),
+        "jevHistoryStats" => jev_mantik::history_stats(a(0), a(1), n(2), &sayilar(a(3)))?,
+        "jevKeywordHits" => js::sayi(jev_mantik::keyword_hits(a(0), a(1))?),
+        "jevCategoryLogits" => jev_mantik::category_logits(a(0))?,
+        "jevScorer" => jev_mantik::skorla(&js::string(a(0)), a(1))?,
+        "jevCategoryQuestions" => jev_mantik::category_questions(a(0), a(1))?,
+        "jevCategorizeCompose" => jev_mantik::categorize_compose(a(0), a(2), a(3), a(4), n(5)),
+        "jevGateState" => jev_mantik::gate_state(a(0))?,
+        "jevGateQuestions" => jev_mantik::gate_questions(a(0)),
+        "jevComposeGateVerdict" => jev_mantik::compose_gate_verdict(a(0), a(1))?,
+        "jevDayList" => Value::Object(jev_mantik::day_list(a(0))?),
+        "jevDailySeries" => jev_mantik::daily_series_json(a(0), a(1), n(2), a(3))?,
+        "jevScanAnomalies" => jev_mantik::scan_anomalies(a(0), a(2), n(3), n(4))?,
+        "jevAnomalyToPrompt" => json!(jev_mantik::anomaly_to_prompt(a(0), a(1), a(2))),
         _ => return Err(format!("bilinmeyen cekirdek fonksiyonu: {ad}")),
     })
 }
@@ -118,6 +136,23 @@ pub const FONKSIYONLAR: &[&str] = &[
     "jevLocalAnswer",
     "jevNorm",
     "jevTokens",
+    "jevNormalizeAnswers",
+    "jevParseLoose",
+    "jevExtractAmount",
+    "jevCleanNote",
+    "jevHistoryStats",
+    "jevKeywordHits",
+    "jevCategoryLogits",
+    "jevScorer",
+    "jevCategoryQuestions",
+    "jevCategorizeCompose",
+    "jevGateState",
+    "jevGateQuestions",
+    "jevComposeGateVerdict",
+    "jevDayList",
+    "jevDailySeries",
+    "jevScanAnomalies",
+    "jevAnomalyToPrompt",
 ];
 
 // ─── WASM disa aktarimi ───
@@ -175,8 +210,11 @@ mod testler {
 
     #[test]
     fn her_fonksiyon_cagrilabilir() {
+        // Bos argumanla JS de istisna atabilir (ör. `state.cats`); yalniz "bilinmeyen" olmamali.
         for ad in FONKSIYONLAR {
-            assert!(cagir(ad, &[]).is_ok(), "{ad}");
+            if let Err(e) = cagir(ad, &[]) {
+                assert!(!e.starts_with("bilinmeyen"), "{ad}: {e}");
+            }
         }
         assert!(cagir("yok", &[]).is_err());
     }
