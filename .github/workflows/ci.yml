@@ -62,4 +62,4 @@ jobs:
 
       - name: Test ciktisini ozetle
         if: always()
-        run: echo "Testler jsdom icinde calisir; CDN'e cikilmaz (React yerel kopyalardan gomulur); toplam 425 kontrol (arayuz agaci Rust'ta; eski arayuzle DOM esdegerligi test-arayuz.js'te)."
+        run: echo "Testler jsdom icinde calisir; CDN'e cikilmaz (React yerel kopyalardan gomulur); toplam 441 kontrol (arayuz agaci Rust'ta; eski arayuzle DOM esdegerligi test-arayuz.js'te)."

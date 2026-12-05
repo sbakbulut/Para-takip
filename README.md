@@ -3,8 +3,23 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v14.0` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 425 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v14.1` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 441 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Türetilmiş veriler Rust'ta (v14.1)
+
+`App` içindeki hesap `useMemo`'ları tek bir Rust çağrısında: `PK.cagir("turet", [S, cats, seçenek])`
+(`cekirdek/src/turet.rs`). `S` ya da seçim (ay, gün, gelir ayı) değişince bir kez hesaplanır.
+
+- Rust'ta: ay/gün/bugün toplamları (`tM`, `tSe`, `tT`), kategori ve gün toplamları (`cTo`, `eDs`),
+  bugün en çok kategori, aylık içgörüler (`monthlyInsights`), AI girdisi (`monthlyAiInput`),
+  gelirler (`mIn`, `cIn`, `incMKval`), bu ay harcama (`cSp`), toplam borç (`tD`), 6 aylık
+  karşılaştırma (`mComp`), nakit akışı, bütçe uyarısı.
+- JS'te kalan: harcama listeleri (`mEx`, `sEx`, `incMKEntries`; düzenleme için nesne kimliği),
+  AI taslak metinleri (`Intl` para biçimi), ay listeleri (`avM`, `incHistMonths`).
+- **Eşdeğerlik:** `tests/test-turet.js`, 1500 rastgele durumda 16 alanı eski hesapla
+  (`tests/eski-turet.js`) `JSON.stringify` ile **birebir** karşılaştırır (anahtar ve toplama sırası
+  dahil, tolerans yok). Ayrıca 47 arayüz senaryosu değişmeden geçer.
 
 ## Ayarlar paneli Rust'ta (v14.0) — arayüz ağacının tamamı Rust'ta
 
@@ -205,10 +220,11 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
+== test-turet.js:         ALL PASS  16/16
 == test-arayuz.js:        ALL PASS  47/47
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 425 kontrol, 0 hata
+TAMAMI GECTI — 441 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)

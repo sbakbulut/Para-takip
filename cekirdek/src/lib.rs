@@ -16,6 +16,7 @@ pub mod js;
 mod nfd_tablo;
 pub mod sayi;
 pub mod temizle;
+pub mod turet;
 
 use serde_json::{Value, json};
 
@@ -78,6 +79,7 @@ pub fn cagir(ad: &str, args: &[Value]) -> Result<Value, String> {
         "jevNorm" => json!(jev::norm(a(0))),
         "jevTokens" => json!(jev::tokens(a(0))),
         "gorunum" => gorunum::ciz(&js::string(a(0)), a(1))?,
+        "turet" => turet::turet(a(0), a(1), a(2)),
         "jevNormalizeAnswers" => jev_mantik::normalize_answers(a(0), a(1)),
         "jevParseLoose" => jev_mantik::parse_loose(&js::string(a(0))),
         "jevExtractAmount" => jev_mantik::extract_amount(a(0)),
@@ -156,6 +158,7 @@ pub const FONKSIYONLAR: &[&str] = &[
     "jevScanAnomalies",
     "jevAnomalyToPrompt",
     "gorunum",
+    "turet",
 ];
 
 // ─── WASM disa aktarimi ───

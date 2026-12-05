@@ -1,6 +1,6 @@
 {
   "name": "para-takip",
-  "version": "14.0.0",
+  "version": "14.1.0",
   "private": true,
   "description": "Para Kontrol - kisisel harcama/gelir/borc takip uygulamasi (tek dosya, sunucusuz)",
   "scripts": {
