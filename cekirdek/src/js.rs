@@ -444,3 +444,69 @@ mod testler {
         assert_eq!(uzunluk("💳"), 2);
     }
 }
+
+/// JS `Number.prototype.toFixed(d)` (0..=20). Kesin ondalik acilim uzerinden "yarim yukari"
+/// yuvarlar (JS kurali: esit uzaklikta buyuk olan n secilir). `|x| >= 1e21` icin `String(x)`.
+pub fn to_fixed(x: f64, d: usize) -> String {
+    if !x.is_finite() || x.abs() >= 1e21 {
+        return sayi_metni(x);
+    }
+    let negatif = x < 0.0;
+    // f64'un kesin ondalik acilimi en fazla ~1075 basamaktir.
+    let tam = format!("{:.1100}", x.abs());
+    let (tamsayi, kesir) = tam.split_once('.').unwrap_or((&tam, ""));
+    let mut rakamlar: Vec<u8> = tamsayi
+        .bytes()
+        .chain(kesir.bytes().take(d))
+        .map(|b| b - b'0')
+        .collect();
+    let kalan = &kesir.as_bytes()[d.min(kesir.len())..];
+    if kalan.first().is_some_and(|&b| b >= b'5') {
+        let mut i = rakamlar.len();
+        loop {
+            if i == 0 {
+                rakamlar.insert(0, 1);
+                break;
+            }
+            i -= 1;
+            if rakamlar[i] == 9 {
+                rakamlar[i] = 0;
+            } else {
+                rakamlar[i] += 1;
+                break;
+            }
+        }
+    }
+    let n_tam = rakamlar.len() - d;
+    let mut s: String = rakamlar[..n_tam]
+        .iter()
+        .map(|r| char::from(b'0' + r))
+        .collect();
+    if d > 0 {
+        s.push('.');
+        s.extend(rakamlar[n_tam..].iter().map(|r| char::from(b'0' + r)));
+    }
+    if negatif { format!("-{s}") } else { s }
+}
+
+#[cfg(test)]
+mod to_fixed_testleri {
+    use super::to_fixed;
+
+    #[test]
+    fn js_ile_ayni() {
+        // Node.js ile dogrulanan degerler.
+        assert_eq!(to_fixed(0.25, 1), "0.3");
+        assert_eq!(to_fixed(0.35, 1), "0.3"); // 0.35 = 0.34999...
+        assert_eq!(to_fixed(1.005, 2), "1.00");
+        assert_eq!(to_fixed(2.5, 0), "3");
+        assert_eq!(to_fixed(-2.5, 0), "-3");
+        assert_eq!(to_fixed(99.95, 1), "100.0"); // 99.95 = 99.9500000000000028...
+        assert_eq!(to_fixed(12.345, 1), "12.3");
+        assert_eq!(to_fixed(0.0, 1), "0.0");
+        assert_eq!(to_fixed(100.0, 1), "100.0");
+        assert_eq!(to_fixed(1e21, 1), "1e+21");
+        assert_eq!(to_fixed(f64::NAN, 1), "NaN");
+        assert_eq!(to_fixed(-0.04, 1), "-0.0");
+    }
+}

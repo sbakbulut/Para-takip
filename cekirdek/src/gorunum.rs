@@ -23,6 +23,7 @@ pub mod ai;
 pub mod borc;
 pub mod butce;
 pub mod harcama;
+pub mod jev;
 pub mod kabuk;
 pub mod ozet;
 
@@ -179,6 +180,9 @@ pub fn ciz(ad: &str, model: Option<&Value>) -> Result<Value, String> {
         "kabuk" => Ok(kabuk::kabuk(m)),
         "aiSor" => Ok(ai::sor(m)),
         "aiOn" => Ok(ai::on(m)),
+        "jevKapi" => Ok(jev::kapi(m)),
+        "jevOneri" => Ok(jev::oneri(m)),
+        "jevAnomali" => Ok(jev::anomali(m)),
         _ => Err(format!("tanimsiz gorunum: {ad}")),
     }
 }
@@ -193,6 +197,11 @@ mod testler {
         let kaynak = [
             include_str!("gorunum/harcama.rs"),
             include_str!("gorunum/borc.rs"),
+            include_str!("gorunum/butce.rs"),
+            include_str!("gorunum/ozet.rs"),
+            include_str!("gorunum/kabuk.rs"),
+            include_str!("gorunum/ai.rs"),
+            include_str!("gorunum/jev.rs"),
         ]
         .concat();
         let mut n = 0;

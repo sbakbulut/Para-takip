@@ -3,8 +3,21 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.8` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 410 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.9` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 418 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Jev panelleri Rust'ta (v13.9)
+
+Üç Jev paneli Rust'ta (`cekirdek/src/gorunum/jev.rs`):
+
+- **Anlık risk kapısı** (tutar alanının altı): risk düzeyi, kaynak/güven etiketi, bütçe çubuğu,
+  sebep satırları (`jevReasonLines` artık Rust'ta).
+- **Kategori önerisi** (not alanının üstü): "Doldur" ve "↻ Jev API" düğmeleri.
+- **Özet anomali kartı**: en çok 4 satır, "DeepSeek'e sor", "Gördüm", "↻", "Tümünü temizle".
+  Anomali metinleri (`jevAnomalyText`, `Intl` kullanır) JS modelinde hazırlanır.
+- Yeni yardımcı: `js::to_fixed` (JS `toFixed` ile birebir; kesin ondalık açılım + yarım yukarı).
+- **Eşdeğerlik:** 4 yeni senaryo: kapı (küçük/büyük/orta tutar), öneri + Doldur, İngilizce + dolar,
+  anomali kartı (5 sahte anomali: gördüm, DeepSeek'e sor + sahte yanıt, tümünü temizle, yeniden tara).
 
 ## AI pencereleri Rust'ta (v13.8)
 
@@ -98,7 +111,7 @@ tahmini. Türetilmiş değerler (toplam borç, yüzde, kalan, ay sayısı) Rust'
   `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
 - **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
   WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
-- Sıradaki: Ayarlar paneli ve Jev panelleri (JS yuvaları) (her biri ayrı sürüm ve eşdeğerlik testiyle).
+- Sıradaki: Ayarlar paneli (Jev ayarları dahil; JS yuvası) (her biri ayrı sürüm ve eşdeğerlik testiyle).
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -175,10 +188,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
-== test-arayuz.js:        ALL PASS  32/32
+== test-arayuz.js:        ALL PASS  40/40
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 410 kontrol, 0 hata
+TAMAMI GECTI — 418 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)

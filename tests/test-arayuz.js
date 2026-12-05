@@ -346,5 +346,54 @@ async function senaryo(ad, ayar, adimlar) {
     ["close", (w) => click(w, dugme(w, "×", 0, true))],
   ]);
 
+  /* ---- Jev panelleri (v13.9): risk kapisi, kategori onerisi, ozet anomali karti ---- */
+  const notGirdi = (w) => girdi(w, "Not ekle (isteğe bağlı)") || girdi(w, "Add a note (optional)") || w.document.querySelectorAll("input.inp-field")[0];
+  await senaryo("jev kapisi + oneri", {}, [
+    ["kucuk tutar", (w) => yaz(w, tutar(w), "40")],
+    ["buyuk tutar", (w) => yaz(w, tutar(w), "9000")],
+    ["kategori sec", (w) => click(w, w.document.querySelectorAll(".cat-pill")[1])],
+    ["orta tutar", (w) => yaz(w, tutar(w), "1450,75")],
+    ["not yaz", (w) => yaz(w, notGirdi(w), "migros market 250 tl")],
+    ["doldur", (w) => click(w, dugme(w, "Doldur", 0, true))],
+    ["belirsiz not", (w) => yaz(w, notGirdi(w), "xq 12")],
+    ["not sil", (w) => yaz(w, notGirdi(w), "")],
+    ["tutar sil", (w) => yaz(w, tutar(w), "")],
+  ]);
+  await senaryo("jev ingilizce + dolar", { storage: { pk_lang: "en", pk_cur: "USD" } }, [
+    ["amount", (w) => yaz(w, tutar(w), "9000")],
+    ["note", (w) => yaz(w, notGirdi(w), "uber taxi 35")],
+    ["fill", (w) => click(w, dugme(w, "Fill", 0, true))],
+  ]);
+
+  const demoPencere = await boot({ simdi: SIMDI, tohum: 7, confirmAnswer: true });
+  const anomaliDepo = (dil) => {
+    const d = demoPencere.sampleDemo();
+    const c = d.categories;
+    d.jevAnomalies = [
+      { id: "a1", kind: "cat_daily_spike", categoryId: c[0].id, severity: "high", score: 3.4, data: { today: 1850, typical: 420.5 } },
+      { id: "a2", kind: "freq_spike", categoryId: c[1].id, severity: "medium", pValue: 0.012, data: { todayCount: 5, expected: 1.2 } },
+      { id: "a3", kind: "amount_outlier", categoryId: "yok", severity: "high", data: { note: "TV", amount: 12500, typical: 900 } },
+      { id: "a4", kind: "silent_recurring", categoryId: c[2].id, severity: "info", data: { note: "Spotify", amount: 59.99, months: 4 } },
+      { id: "a5", kind: "mom_shift", categoryId: c[3].id, severity: "medium", pValue: 0.03, data: { thisMonthDailyAvg: 210, lastMonthDailyAvg: 120 } },
+    ];
+    const o = { para_kontrol_demo_v2: JSON.stringify(d), pk_ai_key: "sk-test-1234567890" };
+    if (dil) o.pk_lang = dil;
+    return o;
+  };
+  await senaryo("jev anomali karti", { search: "?tab=ozet", storage: anomaliDepo(), fetch: aiYanit("Market harcaması bugün yüksek.") }, [
+    ["gordum", (w) => click(w, dugme(w, "Gordum", 0, true))],
+    ["gordum 2", (w) => click(w, dugme(w, "Gordum", 1, true))],
+    ["deepseek'e sor", (w) => click(w, dugme(w, "DeepSeek'e sor", 0, true))],
+    ["bekle", () => {}],
+    ["bekle 2", () => {}],
+    ["kapat", (w) => click(w, dugme(w, "×", 0, true))],
+    ["tumunu temizle", (w) => click(w, dugme(w, "Tumunu temizle", 0, true))],
+  ]);
+  await senaryo("jev anomali ingilizce", { search: "?tab=ozet", storage: anomaliDepo("en"), fetch: aiYanit("ok") }, [
+    ["dismiss", (w) => click(w, dugme(w, "Dismiss", 2, true))],
+    ["rescan", (w) => click(w, w.document.querySelector('button[title="Rescan"]'))],
+  ]);
+  demoPencere.close();
+
   s.done();
 })().catch((e) => { console.error(e); process.exit(1); });
