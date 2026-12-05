@@ -20,6 +20,7 @@ use crate::js;
 use serde_json::{Map, Value, json};
 
 pub mod ai;
+pub mod ayarlar;
 pub mod borc;
 pub mod butce;
 pub mod harcama;
@@ -180,6 +181,7 @@ pub fn ciz(ad: &str, model: Option<&Value>) -> Result<Value, String> {
         "kabuk" => Ok(kabuk::kabuk(m)),
         "aiSor" => Ok(ai::sor(m)),
         "aiOn" => Ok(ai::on(m)),
+        "ayarlar" => Ok(ayarlar::panel(m)),
         "jevKapi" => Ok(jev::kapi(m)),
         "jevOneri" => Ok(jev::oneri(m)),
         "jevAnomali" => Ok(jev::anomali(m)),
@@ -202,6 +204,7 @@ mod testler {
             include_str!("gorunum/kabuk.rs"),
             include_str!("gorunum/ai.rs"),
             include_str!("gorunum/jev.rs"),
+            include_str!("gorunum/ayarlar.rs"),
         ]
         .concat();
         let mut n = 0;

@@ -27,7 +27,8 @@ const VENDOR = () => [
   lib("htm/dist/htm.umd.js"),
 ];
 
-/* index.html'i oku, 3 CDN <script src> etiketini yerel UMD icerikle degistir. */
+/* index.html'i oku, CDN <script src> etiketlerini yerel UMD icerikle degistir.
+   React ve ReactDOM zorunlu; htm yalniz eski referans surumde (tests/eski-v13.1.html) var. */
 function appHtml(dosya) {
   let html = fs.readFileSync(dosya || APP, "utf8");
   const [react, reactDom, htm] = VENDOR();
@@ -37,10 +38,13 @@ function appHtml(dosya) {
     [/<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/react-dom\/[^"]*"><\/script>/,
       () => "<script>" + reactDom + "</script>"],
     [/<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/htm\/[^"]*"><\/script>/,
-      () => "<script>" + htm + "</script>"],
+      () => "<script>" + htm + "</script>", true],
   ];
-  for (const [re, rep] of swaps) {
-    if (!re.test(html)) throw new Error("CDN script etiketi bulunamadi: " + re);
+  for (const [re, rep, istege] of swaps) {
+    if (!re.test(html)) {
+      if (istege) continue;
+      throw new Error("CDN script etiketi bulunamadi: " + re);
+    }
     html = html.replace(re, rep);
   }
   return html;

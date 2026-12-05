@@ -3,8 +3,24 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.9` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 418 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v14.0` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 425 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Ayarlar paneli Rust'ta (v14.0) — arayüz ağacının tamamı Rust'ta
+
+Ayarlar paneli (dil, para birimi, veri, DeepSeek anahtarı, Jev, Drive senkron, bildirim, kasa
+parolası) ve Jev ayar bölümü Rust'ta (`cekirdek/src/gorunum/ayarlar.rs`). Böylece `index.html`
+içinde **hiç htm şablonu kalmadı**: htm CDN etiketi ve `html` bağlaması kaldırıldı. React yalnız
+Rust'un ürettiği sanal ağacı çizer.
+
+- JS'te kalanlar: durum (`useState`), yan etkiler, ağ (DeepSeek, Jev API, Drive), dosya içe/dışa
+  aktarma, WebCrypto kasa, `Intl` biçimleri (saat metni modelde hazırlanır).
+- `tests/harness.js`: htm etiketi artık isteğe bağlı (yalnız eski referans dosyada var).
+- **Eşdeğerlik:** 3 yeni senaryo: tüm bölümler (para birimi, anahtar kaydet/sil, derin düşünme,
+  Drive URL/token uyarısı + test, bildirim, kasa parolası formu, dil), Jev ayarları (sağlayıcı,
+  model slug uygula/geri al, anahtar, çalışma modu, taşıma, 📡 Test teşhis kutusu, öz test),
+  İngilizce. Jev "Son çağrı" satırındaki gerçek gecikme (ms) karşılaştırmada eşitlenir.
+- Kapsam dışı: Jev test yanıt satırları ("güven %") yalnız gerçek bir Jev API yanıtında görünür.
 
 ## Jev panelleri Rust'ta (v13.9)
 
@@ -111,7 +127,7 @@ tahmini. Türetilmiş değerler (toplam borç, yüzde, kalan, ay sayısı) Rust'
   `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
 - **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
   WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
-- Sıradaki: Ayarlar paneli (Jev ayarları dahil; JS yuvası) (her biri ayrı sürüm ve eşdeğerlik testiyle).
+- v14.0 ile tüm arayüz ağacı Rust'ta (bkz. en üstteki bölüm). (her biri ayrı sürüm ve eşdeğerlik testiyle).
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -149,7 +165,8 @@ Hesaplama çekirdeği Rust'a taşındı ve WebAssembly olarak `index.html` için
 | `parseNum`, ay/tarih yardımcıları | Rust/WASM | saf hesap |
 | Drive verisi temizliği (`sanitizeRemote`, `s*`), veri kaybı koruması (`stateRecordCount`, `drivePushBlocked`, `remoteSuspicious`) | Rust/WASM | güvenlik sınırı |
 | Jev yerel çekirdeği: istatistik (`jevErr` … `jevWelch`), `jevSoftmax`, `jevLocalAnswer`, `jevNorm`, `jevTokens` | Rust/WASM | saf hesap |
-| Arayüz (React/htm), para birimi biçimi (`Intl`), kasa şifrelemesi (WebCrypto), ağ | JavaScript | tarayıcı API'si |
+| Arayüz ağacı (tüm sekmeler, kabuk, AI pencereleri, Jev panelleri, ayarlar) | Rust/WASM | `cekirdek/src/gorunum/` |
+| React ile çizim, durum, para birimi biçimi (`Intl`), kasa şifrelemesi (WebCrypto), ağ | JavaScript | tarayıcı API'si |
 
 - Kaynak: `cekirdek/` (Rust 1.97, bağımlılık: `serde_json`). Derleme ve gömme: `cekirdek/derle.sh`
   (`rustup target add wasm32-unknown-unknown` gerekir). WASM 256 KB (gzip ~100 KB).
@@ -188,10 +205,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
-== test-arayuz.js:        ALL PASS  40/40
+== test-arayuz.js:        ALL PASS  47/47
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 418 kontrol, 0 hata
+TAMAMI GECTI — 425 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)
@@ -366,7 +383,7 @@ Bu sürüm **uygulama davranışını değiştirmez**; deponun doğrulanabilirli
 
 | İddia (v12.1) | Gerçek |
 |---|---|
-| "Grafikler ve Excel dışa aktarma CDN'e bağlıdır" | Grafikler **elle yazılmış inline SVG**, CSV dışa aktarma `Blob` ile — ikisi de CDN'siz çalışır. CDN'den gelen yalnızca React/ReactDOM/htm ve fontlar |
+| "Grafikler ve Excel dışa aktarma CDN'e bağlıdır" | Grafikler **elle yazılmış inline SVG**, CSV dışa aktarma `Blob` ile — ikisi de CDN'siz çalışır. CDN'den gelen yalnızca React/ReactDOM ve fontlar |
 | "Yerel çekirdek testi (53 kontrol)" | Ölçülen: **63 kontrol** (`jevSelfTest()`) |
 | "`test-jev.js` — 116 kontrol" | Ölçülen: `test-jev.js` **85 kontrol** (bunun içinde 63'lük yerel çekirdek self-testi de var) |
 | "Testler: `cd /tmp/smoke && node test.js ...`" | Testler artık depoda: `npm ci && npm test` |
@@ -706,7 +723,7 @@ React/ReactDOM/htm `node_modules` içindeki yerel UMD kopyalarından gömülür,
 **çevrimdışı ve deterministiktir**.
 
 ```bash
-npm ci          # yalnizca jsdom + React/htm (devDependencies)
+npm ci          # yalnizca jsdom + React (+ eski referans surum icin htm) (devDependencies)
 npm test        # 5 dosya, 302 kontrol
 ```
 

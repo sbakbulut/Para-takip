@@ -23,7 +23,9 @@ function depo(w) {
   return o;
 }
 /* Surum metni (APP_VERSION) bilerek farkli: karsilastirmada esitlenir. */
-const kok = (w) => w.document.getElementById("root").innerHTML.replace(/Para Kontrol v\d+\.\d+/g, "Para Kontrol vX");
+/* Jev "Son cagri" satirindaki gecikme (ms) gercek saattir: karsilastirmada esitlenir. */
+const kok = (w) => w.document.getElementById("root").innerHTML.replace(/Para Kontrol v\d+\.\d+/g, "Para Kontrol vX")
+  .replace(/((?:Son çağrı|Last call): [^<]*? · )\d+ ms/g, "$1N ms");
 
 function fark(a, b) {
   let i = 0;
@@ -79,6 +81,10 @@ async function senaryo(ad, ayar, adimlar) {
 }
 
 (async () => {
+  /* v14.0: arayuz agacinin tamami Rust'ta; uygulamada htm sablonu ve htm CDN etiketi kalmadi. */
+  const kaynak = require("fs").readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  s.ok("index.html'de htm sablonu ve htm CDN etiketi yok", kaynak.indexOf("html`") === -1 && !/libs\/htm\//.test(kaynak));
+
   const tutar = (w) => w.document.querySelector('input[inputmode="decimal"][placeholder="0"]');
 
   await senaryo("harcama ekleme", {}, [
@@ -344,6 +350,73 @@ async function senaryo(ad, ayar, adimlar) {
     ["wait", () => {}],
     ["wait 2", () => {}],
     ["close", (w) => click(w, dugme(w, "×", 0, true))],
+  ]);
+
+  /* ---- Ayarlar paneli (v14.0): tum bolumler, Jev ayarlari dahil ---- */
+  const sifre = (w, n) => w.document.querySelectorAll('input[type="password"]')[n || 0];
+  const metinGirdi = (w, n) => w.document.querySelectorAll('.glass input.inp-field[type="text"]')[n || 0];
+  const kutu = (w) => w.document.querySelector('input[type="checkbox"]');
+  await senaryo("ayarlar paneli", {}, [
+    ["ac", (w) => click(w, dugme(w, "⚙️", 0, true))],
+    ["para birimi", (w) => click(w, dugme(w, "💱"))],
+    ["euro", (w) => click(w, dugme(w, "EUR"))],
+    ["lira", (w) => click(w, dugme(w, "TRY"))],
+    ["veri", (w) => click(w, dugme(w, "💾"))],
+    ["ai anahtari", (w) => click(w, dugme(w, "🔑"))],
+    ["anahtar yaz", (w) => yaz(w, sifre(w), "deneme-anahtar")],
+    ["oturum modu", (w) => click(w, dugme(w, "Sadece bu oturum"))],
+    ["derin dusunme", (w) => click(w, kutu(w))],
+    ["kaydet", (w) => click(w, dugme(w, "Kaydet", 0, true))],
+    ["sil", (w) => click(w, dugme(w, "Sil", 0, true))],
+    ["cihaz modu", (w) => click(w, dugme(w, "Bu cihazda hatırla"))],
+    ["drive", (w) => click(w, dugme(w, "☁️"))],
+    ["url yaz", (w) => yaz(w, metinGirdi(w, 0), "https://script.google.com/macros/s/test/exec")],
+    ["kisa token", (w) => yaz(w, metinGirdi(w, 1), "abc")],
+    ["uzun token", (w) => yaz(w, metinGirdi(w, 1), "abcdefghijklmnopqrstuvwxyz0123456789")],
+    ["drive test", (w) => click(w, dugme(w, "📡 Test", 0, true))],
+    ["bekle", () => {}],
+    ["bildirim", (w) => click(w, dugme(w, "🔔"))],
+    ["bildirim ac", (w) => click(w, w.document.querySelector(".fade-in .fade-in button") || dugme(w, "Bildirim"))],
+    ["bekle 2", () => {}],
+    ["kasa", (w) => click(w, dugme(w, "🔒"))],
+    ["parola degistir ac", (w) => click(w, w.document.querySelector(".fade-in .fade-in button"))],
+    ["parola 1", (w) => yaz(w, sifre(w, 0), "uzun-bir-parola-1")],
+    ["parola 2", (w) => yaz(w, sifre(w, 1), "uzun-bir-parola-2")],
+    ["vazgec", (w) => click(w, dugme(w, "İptal", 0, true) || Array.from(w.document.querySelectorAll(".fade-in .fade-in button")).pop())],
+    ["dil", (w) => click(w, dugme(w, "🌐"))],
+    ["ingilizce", (w) => click(w, dugme(w, "🇬🇧 English", 1, true) || dugme(w, "🇬🇧 English", 0, true))],
+    ["kapat bolum", (w) => click(w, dugme(w, "🌐"))],
+  ]);
+  await senaryo("ayarlar jev", {}, [
+    ["ac", (w) => click(w, dugme(w, "⚙️", 0, true))],
+    ["jev", (w) => click(w, dugme(w, "Jev (System One)"))],
+    ["saglayici 2", (w) => { const l = Array.from(w.document.querySelectorAll(".fade-in .fade-in div[style*='flex-wrap'] button")); click(w, l[1] || l[0]); }],
+    ["saglayici 1", (w) => { const l = Array.from(w.document.querySelectorAll(".fade-in .fade-in div[style*='flex-wrap'] button")); click(w, l[0]); }],
+    ["model yaz", (w) => yaz(w, metinGirdi(w, 0), "typesafe/jev-9.99")],
+    ["uygula", (w) => click(w, dugme(w, "Uygula", 0, true))],
+    ["geri al", (w) => click(w, dugme(w, "↺", 0, true))],
+    ["anahtar yaz", (w) => yaz(w, sifre(w), "sk-or-v1-deneme")],
+    ["oturum", (w) => click(w, dugme(w, "Sadece bu oturum", 0, true))],
+    ["kaydet", (w) => click(w, dugme(w, "Kaydet", 0, true))],
+    ["sadece yerel", (w) => click(w, dugme(w, "sadece yerel", 0, true))],
+    ["sadece api", (w) => click(w, dugme(w, "sadece Jev API", 0, true))],
+    ["proxy", (w) => click(w, dugme(w, "Apps Script proxy", 0, true))],
+    ["dogrudan", (w) => click(w, dugme(w, "dogrudan (api.typesafe.ai)", 0, true))],
+    ["test", (w) => click(w, dugme(w, "📡 Test", 0, true))],
+    ["bekle", () => {}],
+    ["bekle 2", () => {}],
+    ["oz test", (w) => click(w, dugme(w, "🧪 Yerel cekirdek testi", 0, true))],
+    ["oz test gizle", (w) => click(w, dugme(w, "Kendi kendini testi gizle", 0, true))],
+    ["anahtar sil", (w) => click(w, dugme(w, "Sil", 0, true))],
+    ["auto", (w) => click(w, dugme(w, "auto (yerel + yukseltme)", 0, true))],
+  ]);
+  await senaryo("ayarlar ingilizce", { storage: { pk_lang: "en", pk_cur: "USD", pk_ai_key: "sk-test-1234567890" } }, [
+    ["open", (w) => click(w, dugme(w, "⚙️", 0, true))],
+    ["ai key", (w) => click(w, dugme(w, "🔑"))],
+    ["remove", (w) => click(w, dugme(w, "Remove", 0, true))],
+    ["jev", (w) => click(w, dugme(w, "Jev (System One)"))],
+    ["self test", (w) => click(w, dugme(w, "🧪 Local core self-test", 0, true))],
+    ["pin", (w) => click(w, dugme(w, "🔒"))],
   ]);
 
   /* ---- Jev panelleri (v13.9): risk kapisi, kategori onerisi, ozet anomali karti ---- */
