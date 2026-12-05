@@ -3,8 +3,210 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v12.8` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 313 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v14.2` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 443 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Yerel AI taslağı ve yıllık özet Rust'ta (v14.2)
+
+- **Yerel AI taslağı** (`monthlyAiDraftSafe`: başlık, özet, maddeler, aksiyonlar; 3 ton × 2 dil):
+  `PK.cagir("aiTaslak", ...)` (`turet::ai_taslak`). Para metni (`Intl`) JS'te biçimlenip verilir.
+- **Yıllık özet** (`annualData`) artık `turet` çıktısında.
+- **Ölü kod silindi:** `monthlyAiDraft` ve `monthlyAiPrompt` hiçbir yerde kullanılmıyordu
+  (yalnız "Safe" sürümleri kullanılıyor).
+- **Eşdeğerlik:** eski gövdeler `index.html`'den betikle (değiştirilmeden) `tests/eski-turet.js`'e
+  kopyalandı; `test-turet.js` taslağı ~2.600 dolu girdide (3 ton × 2 dil, ayırt edici sahte `f()`),
+  yıllık özeti 1500 durumda birebir karşılaştırır.
+
+## Türetilmiş veriler Rust'ta (v14.1)
+
+`App` içindeki hesap `useMemo`'ları tek bir Rust çağrısında: `PK.cagir("turet", [S, cats, seçenek])`
+(`cekirdek/src/turet.rs`). `S` ya da seçim (ay, gün, gelir ayı) değişince bir kez hesaplanır.
+
+- Rust'ta: ay/gün/bugün toplamları (`tM`, `tSe`, `tT`), kategori ve gün toplamları (`cTo`, `eDs`),
+  bugün en çok kategori, aylık içgörüler (`monthlyInsights`), AI girdisi (`monthlyAiInput`),
+  gelirler (`mIn`, `cIn`, `incMKval`), bu ay harcama (`cSp`), toplam borç (`tD`), 6 aylık
+  karşılaştırma (`mComp`), nakit akışı, bütçe uyarısı.
+- JS'te kalan: harcama listeleri (`mEx`, `sEx`, `incMKEntries`, arama sonucu `filteredExp`;
+  düzenleme için nesne kimliği), ay listeleri (`avM`, `incHistMonths`), AI istem metni
+  (`JSON.stringify` sayı biçimi JS'e özgü).
+- **Eşdeğerlik:** `tests/test-turet.js`, 1500 rastgele durumda 16 alanı eski hesapla
+  (`tests/eski-turet.js`) `JSON.stringify` ile **birebir** karşılaştırır (anahtar ve toplama sırası
+  dahil, tolerans yok). Ayrıca 47 arayüz senaryosu değişmeden geçer.
+
+## Ayarlar paneli Rust'ta (v14.0) — arayüz ağacının tamamı Rust'ta
+
+Ayarlar paneli (dil, para birimi, veri, DeepSeek anahtarı, Jev, Drive senkron, bildirim, kasa
+parolası) ve Jev ayar bölümü Rust'ta (`cekirdek/src/gorunum/ayarlar.rs`). Böylece `index.html`
+içinde **hiç htm şablonu kalmadı**: htm CDN etiketi ve `html` bağlaması kaldırıldı. React yalnız
+Rust'un ürettiği sanal ağacı çizer.
+
+- JS'te kalanlar: durum (`useState`), yan etkiler, ağ (DeepSeek, Jev API, Drive), dosya içe/dışa
+  aktarma, WebCrypto kasa, `Intl` biçimleri (saat metni modelde hazırlanır).
+- `tests/harness.js`: htm etiketi artık isteğe bağlı (yalnız eski referans dosyada var).
+- **Eşdeğerlik:** 3 yeni senaryo: tüm bölümler (para birimi, anahtar kaydet/sil, derin düşünme,
+  Drive URL/token uyarısı + test, bildirim, kasa parolası formu, dil), Jev ayarları (sağlayıcı,
+  model slug uygula/geri al, anahtar, çalışma modu, taşıma, 📡 Test teşhis kutusu, öz test),
+  İngilizce. Jev "Son çağrı" satırındaki gerçek gecikme (ms) karşılaştırmada eşitlenir.
+- Kapsam dışı: Jev test yanıt satırları ("güven %") yalnız gerçek bir Jev API yanıtında görünür.
+
+## Jev panelleri Rust'ta (v13.9)
+
+Üç Jev paneli Rust'ta (`cekirdek/src/gorunum/jev.rs`):
+
+- **Anlık risk kapısı** (tutar alanının altı): risk düzeyi, kaynak/güven etiketi, bütçe çubuğu,
+  sebep satırları (`jevReasonLines` artık Rust'ta).
+- **Kategori önerisi** (not alanının üstü): "Doldur" ve "↻ Jev API" düğmeleri.
+- **Özet anomali kartı**: en çok 4 satır, "DeepSeek'e sor", "Gördüm", "↻", "Tümünü temizle".
+  Anomali metinleri (`jevAnomalyText`, `Intl` kullanır) JS modelinde hazırlanır.
+- Yeni yardımcı: `js::to_fixed` (JS `toFixed` ile birebir; kesin ondalık açılım + yarım yukarı).
+- **Eşdeğerlik:** 4 yeni senaryo: kapı (küçük/büyük/orta tutar), öneri + Doldur, İngilizce + dolar,
+  anomali kartı (5 sahte anomali: gördüm, DeepSeek'e sor + sahte yanıt, tümünü temizle, yeniden tara).
+
+## AI pencereleri Rust'ta (v13.8)
+
+"AI'a Sor" sohbeti ve harcama öncesi "Akıl Danışma" penceresi Rust'ta (`cekirdek/src/gorunum/ai.rs`).
+Ağ çağrıları (DeepSeek), odak/kaydırma ve Enter ile gönderme JS işleyicilerinde kalır.
+
+- **Eşdeğerlik:** 2 yeni senaryo, sahte `fetch` ile (iki pencere aynı yanıtı alır): ön kontrol →
+  karar → vazgeç / yine de kaydet; sohbet → yanıt → yeni sohbet; İngilizce 401 hata yolu.
+
+## Uygulama kabuğu Rust'ta (v13.7)
+
+`App` artık `pkCiz("kabuk", ...)` döner (`cekirdek/src/gorunum/kabuk.rs`): başlık (tarih, Drive
+senkron rozeti, tema düğmesi), demo uyarısı, 3 özet kartı, "bugün en çok" satırı, geri al bildirimi
+ve alt sekme çubuğu (bütçe/anomali rozetleri).
+
+- JS yuvaları: `ayarlar` (ayarlar paneli), `aiAsk` / `aiPre` (AI pencereleri) ve dört sekme.
+- Her sekme kendi konumunda kalır (eski yapı). Tek bir ortak konum kullanılınca React, sekme
+  değişiminde eski sekmenin DOM'unu yeniden kullanıyordu (stil sırası değişti, `fade-in` animasyonu
+  tekrar oynamazdı); eşdeğerlik testi bunu yakaladı.
+- **Eşdeğerlik:** yeni senaryo: tema, ayarlar (dil), harcama sil + geri al, sekme geçişleri, demo
+  temizle. Sürüm metni (`Para Kontrol vX`) karşılaştırmada eşitlenir.
+
+## Özet grafikleri Rust'ta (v13.6) — dört sekmenin tamamı Rust görünümünde
+
+Özet sekmesinin kalan bölümleri de Rust'ta: nakit akışı (SVG çubuk), kategori halkası (SVG),
+günlük trend (SVG çizgi + alan), aylık karşılaştırma (SVG), yıllık özet ve borç durumu.
+`ozetGrafik` JS yuvası kaldırıldı. Artık **Harcama, Borçlar, Bütçe ve Özet** sekmelerinin tüm
+HTML ağacı Rust'ta üretilir.
+
+- SVG koordinatları JS ile aynı işlem sırasıyla hesaplanır; sayılar JSON sayısı olarak gider ve
+  React `String(n)` ile yazar (çıktı birebir aynı). `Math.round` = `floor(x + 0.5)`.
+- Yeni özel nesne: `{"$f": n, "p": 0}` → `f(n).split(" ")[0]` (halka ortasındaki tutar).
+- **Eşdeğerlik:** yeni senaryo: büyük harcama (negatif net, "K" etiketleri, dikkat çeken
+  harcama metni), sekme geçişi, borç ödemesi sonrası borç durumu.
+- WASM 640 KB (gzip ~205 KB).
+
+## Özet sekmesi (bölüm 1) Rust'ta (v13.5)
+
+**📈 Özet** sekmesinin üst bölümü Rust'ta üretilir (`cekirdek/src/gorunum/ozet.rs`): ay gezinme,
+4 özet kartı, canlı AI paneli, Akıllı Özet (4 içgörü metni), AI taslak kartı (öne çıkanlar, ilk
+adımlar, prompt, kayıtlı notlar) ve günlük limit kartı.
+
+- Akıllı Özet metinleri (artış/azalış, kategori hareketi, dikkat çeken harcama, ilk öneri) Rust'ta
+  kurulur; para ve sayı biçimi `$f` / `$y` ile JS'te kalır.
+- Tarih/saat metinleri (`toLocaleTimeString`, `toLocaleString`) JS modelinden hazır gelir.
+- Grafikler (nakit akışı, kategori halkası, günlük trend, aylık karşılaştırma), yıllık özet ve borç
+  durumu şimdilik `ozetGrafik` yuvasında (JS, `React.Fragment`); v13.6'da taşınacak.
+- **Eşdeğerlik:** 2 yeni senaryo (Türkçe 13 adım, İngilizce + USD): prompt göster/gizle, yorumu
+  yenile, not kaydet/sil, ay gezinme, AI'ya Sor penceresi.
+- **Kasa kayıt düzeltmesi:** art arda iki kayıtta (`sv`) şifreleme asenkron olduğundan eski kayıt
+  yenisinden sonra bitip onun üstüne yazabiliyordu. Artık sıra sayacı var: yalnız en yeni kayıt yazar.
+  `tests/test-category-order.js` son sıranın kasaya yazılmasını bekler (CI'de görülen yarış).
+
+## Bütçe sekmesi görünümü Rust'ta (v13.4)
+
+**📊 Bütçe** sekmesi Rust'ta üretilir (`cekirdek/src/gorunum/butce.rs`): gelir yönetimi (ay seçici,
+gelir formu, gelir kalemleri, gelir geçmişi), birikim hedefi, kategori limitleri ve bütçe profilleri.
+Tekrarlayan ödemeler bölümü bir yuva (`$s: "rec"`) ile Harcama sekmesindeki Rust görünümünü kullanır.
+
+- JS'ten hazır gelen ortak değerler: `incMKlabel`, `incMKval`, `incMKEntries`, `incHistMonths`,
+  `cTo`, `mComp[].net` (uygulama genelinde `useMemo`). Satır içi hesaplar (geçmiş ay toplamı,
+  birikim yüzdesi, limit yüzdesi ve aşım rengi) Rust'ta.
+- **Eşdeğerlik:** 2 yeni senaryo (Türkçe 35 adım, İngilizce + USD): gelir ekle/sil, ay gezinme,
+  geçmiş satırı, hedef düzenle/sıfırla, limit ekle/aş/kaldır, profil kaydet/yükle/sil.
+
+## Borç sekmesi görünümü Rust'ta (v13.3)
+
+**💳 Borçlar** sekmesi de Rust'ta üretilir (`cekirdek/src/gorunum/borc.rs`): toplam borç kartı,
+borç seçici, yeni borç formu, düzenleme / sıfırlama, ilerleme çubuğu, ödeme geçmişi ve geri ödeme
+tahmini. Türetilmiş değerler (toplam borç, yüzde, kalan, ay sayısı) Rust'ta hesaplanır.
+
+- Yeni özel nesneler: `$x` → `sayi.toFixed(n)`, `$y` → `sayi.toLocaleString(t("locale"), o)`
+  (sayı biçimi JS'te kalır, `Intl` gibi).
+- **Eşdeğerlik:** `tests/test-arayuz.js` 2 yeni senaryo (Türkçe 23 adım, İngilizce + USD):
+  ödeme, borca ekleme, aylık ödeme hesabı, ad/toplam düzenleme, yeni borç, silme, sıfırlama.
+  Her adımda DOM ve `localStorage` eski arayüzle birebir aynı.
+
+## Harcama sekmesi görünümü Rust'ta (v13.2)
+
+**💸 Harcama** sekmesinin HTML ağacı artık Rust'ta üretilir (`cekirdek/src/gorunum.rs`,
+`cekirdek/src/gorunum/harcama.rs`). React yalnız çizer; durum (`useState`) ve yan etkiler JS'te kalır.
+
+- **Biçim:** Rust bir "sanal ağaç" JSON'u döner: `["etiket", {özellikler}, çocuklar...]`.
+  Özel nesneler: `$t` çeviri, `$f` para biçimi (`Intl`), `$k` metin birleştirme, `$l` anahtarlı liste,
+  `$s` JS yuvası (Jev paneli), `$h` olay işleyicisi, `$r` React `ref`.
+- **JS tarafı:** `pkGorunum` ağacı `React.createElement` çağrılarına çevirir; `pkHarcamaModel()`
+  modeli, `pkH` işleyicileri verir. Eski `expRow` ve `recurringSection` gövdesi kaldırıldı.
+- **Eşdeğerlik:** `tests/test-arayuz.js` eski arayüzü (`tests/eski-v13.1.html`, uygulamada yüklenmez)
+  ve yenisini aynı sabit saat ve aynı `Math.random` tohumuyla açar. 6 senaryoda (ekleme, takvim + arama,
+  satır düzenle/çoğalt/sil, kategori düzenleme, tekrarlayan ödemeler, İngilizce + USD) her adımdan sonra
+  `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
+- **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
+  WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
+- v14.0 ile tüm arayüz ağacı Rust'ta (bkz. en üstteki bölüm). (her biri ayrı sürüm ve eşdeğerlik testiyle).
+
+## Jev mantık katmanı Rust'ta (v13.0)
+
+Jev'in **karar mantığı** da Rust/WASM çekirdeğine taşındı (`cekirdek/src/jev_mantik.rs`).
+Arayüz ve davranış aynı; JS'te yalnız ince sarmalayıcılar kaldı.
+
+| Fonksiyon | Görev |
+|---|---|
+| `jevNormalizeAnswers`, `jevParseLoose` | uzak yanıtı tipli doğrulama, güvenli JSON ayrıştırma |
+| `jevExtractAmount`, `jevCleanNote` | serbest metinden tutar ve not (JS RegExp anlamı, UTF-16 indeks) |
+| `jevHistoryStats`, `jevCategoryLogits`, `jevCategoryQuestions`, `jevCategorizeCompose` | kategori önerisi (Modül 2), sözlük `JEV_LEX` dahil |
+| `jevKeywordHits`, `jevGateState`, `jevGateQuestions`, `jevComposeGateVerdict` | harcama risk kapısı (Modül 1) |
+| yerleşik skorlayıcılar (`catPick`, `catReview`, `gate*`) | `jevRegisterScorer` ile JS kaydına Rust işlevi olarak bağlı |
+| `jevDayList`, `jevDailySeries`, `jevScanAnomalies`, `jevAnomalyToPrompt` | arka plan anomali taraması (Modül 3), takvim aritmetiği dahil |
+
+- JS'te kalanlar: `Date.now()` / `Date.parse` / `tdy()` (sarmalayıcı argüman olarak verir),
+  `JEV_CONFIG` eşikleri (argüman), `jevAskLocal` / `jevAsk` düzenleyicileri, uzak (ağ) katman,
+  `jevAnomalyText` (`Intl` para biçimi).
+- **Eşdeğerlik:** `tests/test-cekirdek.js` 21 yeni karşılaştırma ile ~32.000 rastgele girdide
+  Rust sonucunu eski JS koduyla (`tests/eski-jev-mantik.js`, `index.html`'den aynen kopya,
+  uygulamada yüklenmez) karşılaştırır; uygulama sarmalayıcıları (`w.jevX`) üzerinden çağrılır.
+  Anomali taramasında 7 anomali türünün hepsi üretilir: hepsi aynı.
+- **v13.1 düzeltmesi:** anomali sıralamasında eski `(rank[x]||9)` ifadesi `high` (0) için 9 verdiği
+  için en önemli uyarılar listenin sonuna düşüyordu. Artık sıra `high → warn → info`; test,
+  her rastgele taramada sıranın bozulmadığını kontrol eder.
+- WASM 376 KB (gzip ~140 KB).
+
+## Rust/WebAssembly çekirdek (v12.9)
+
+Hesaplama çekirdeği Rust'a taşındı ve WebAssembly olarak `index.html` içine gömüldü. Uygulama hâlâ
+**tek dosya** ve kurulumsuz; GitHub Pages'te aynı şekilde açılır.
+
+| Katman | Dil | Neden |
+|---|---|---|
+| `parseNum`, ay/tarih yardımcıları | Rust/WASM | saf hesap |
+| Drive verisi temizliği (`sanitizeRemote`, `s*`), veri kaybı koruması (`stateRecordCount`, `drivePushBlocked`, `remoteSuspicious`) | Rust/WASM | güvenlik sınırı |
+| Jev yerel çekirdeği: istatistik (`jevErr` … `jevWelch`), `jevSoftmax`, `jevLocalAnswer`, `jevNorm`, `jevTokens` | Rust/WASM | saf hesap |
+| Arayüz ağacı (tüm sekmeler, kabuk, AI pencereleri, Jev panelleri, ayarlar) | Rust/WASM | `cekirdek/src/gorunum/` |
+| React ile çizim, durum, para birimi biçimi (`Intl`), kasa şifrelemesi (WebCrypto), ağ | JavaScript | tarayıcı API'si |
+
+- Kaynak: `cekirdek/` (Rust 1.97, bağımlılık: `serde_json`). Derleme ve gömme: `cekirdek/derle.sh`
+  (`rustup target add wasm32-unknown-unknown` gerekir). WASM 256 KB (gzip ~100 KB).
+- JS tarafında fonksiyon adları aynı kaldı; her biri `PK.cagir("<ad>", [...])` sarmalayıcısıdır.
+  Değerler JSON ile taşınır; `undefined`, `NaN` ve `Infinity` nöbetçi nesnelerle korunur.
+- WASM tarayıcıda async derlenir (Chrome ana iş parçacığında 4 KB üstü senkron derlemeye izin vermez);
+  uygulama `pkCekirdekHazir` sözü çözülünce başlar.
+- **Eşdeğerlik:** `tests/test-cekirdek.js`, 37 fonksiyonu ~45.000 rastgele girdide eski JS uygulamasıyla
+  (`tests/eski-cekirdek.js`, uygulamada yüklenmez) karşılaştırır: hepsi aynı.
+- CI: `cargo fmt/clippy/test` + `derle.sh --denetle` (gömülü WASM kaynakla aynı mı; derleme
+  dizinden bağımsız, aynı baytı üretir).
+- Bilinçli fark: UTF-16 sınırında ikiye bölünen emoji (yalnız 8 karakterlik ikon sınırında olabilir)
+  yarım vekil karakter bırakmak yerine tamamen düşürülür.
 
 ## Boş yerel veri uzağı ezmiyor (v12.8)
 
@@ -29,9 +231,12 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-sync.js:          ALL PASS  75/75
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
+== test-cekirdek.js:      ALL PASS  65/65
+== test-turet.js:         ALL PASS  18/18
+== test-arayuz.js:        ALL PASS  47/47
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 313 kontrol, 0 hata
+TAMAMI GECTI — 443 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)
@@ -59,7 +264,7 @@ izi olmaması (`Sesli Sohbet`/`Voice Chat`, `speechSynthesis`, `SpeechRecognitio
 ```
 $ npm test
 == test.js:               ALL PASS  98/98
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -87,7 +292,7 @@ konsol hatası olmaması.
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -115,7 +320,7 @@ TAMAMI GECTI — 293 kontrol, 0 hata
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  99/99
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -144,7 +349,7 @@ sonra / kategori başlığından ve not alanından önce gelmesi, başlık ve ka
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  93/93
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -181,7 +386,7 @@ demo verinin diske yazılmaması ve İngilizce etiketler.
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  85/85
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -206,7 +411,7 @@ Bu sürüm **uygulama davranışını değiştirmez**; deponun doğrulanabilirli
 
 | İddia (v12.1) | Gerçek |
 |---|---|
-| "Grafikler ve Excel dışa aktarma CDN'e bağlıdır" | Grafikler **elle yazılmış inline SVG**, CSV dışa aktarma `Blob` ile — ikisi de CDN'siz çalışır. CDN'den gelen yalnızca React/ReactDOM/htm ve fontlar |
+| "Grafikler ve Excel dışa aktarma CDN'e bağlıdır" | Grafikler **elle yazılmış inline SVG**, CSV dışa aktarma `Blob` ile — ikisi de CDN'siz çalışır. CDN'den gelen yalnızca React/ReactDOM ve fontlar |
 | "Yerel çekirdek testi (53 kontrol)" | Ölçülen: **63 kontrol** (`jevSelfTest()`) |
 | "`test-jev.js` — 116 kontrol" | Ölçülen: `test-jev.js` **85 kontrol** (bunun içinde 63'lük yerel çekirdek self-testi de var) |
 | "Testler: `cd /tmp/smoke && node test.js ...`" | Testler artık depoda: `npm ci && npm test` |
@@ -217,7 +422,7 @@ Bu sürüm **uygulama davranışını değiştirmez**; deponun doğrulanabilirli
 ```
 $ npm test
 == test.js:      ALL PASS  89/89
-== test-sync.js: ALL PASS  64/64
+== test-sync.js: ALL PASS  65/65
 == test-jev.js:  ALL PASS  85/85
 == test-runner.js: ALL PASS  2/2
 
@@ -546,7 +751,7 @@ React/ReactDOM/htm `node_modules` içindeki yerel UMD kopyalarından gömülür,
 **çevrimdışı ve deterministiktir**.
 
 ```bash
-npm ci          # yalnizca jsdom + React/htm (devDependencies)
+npm ci          # yalnizca jsdom + React (+ eski referans surum icin htm) (devDependencies)
 npm test        # 5 dosya, 302 kontrol
 ```
 

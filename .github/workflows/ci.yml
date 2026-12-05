@@ -8,6 +8,28 @@ on:
   workflow_dispatch:
 
 jobs:
+  cekirdek:
+    # Rust -> WebAssembly cekirdegi: bicim + clippy + test + gomulu WASM guncel mi
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cekirdek
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.0
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+      - name: Bicim
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: index.html icindeki WASM guncel mi
+        run: ./derle.sh --denetle
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -40,4 +62,4 @@ jobs:
 
       - name: Test ciktisini ozetle
         if: always()
-        run: echo "Testler jsdom icinde calisir; CDN'e cikilmaz (React/htm yerel kopyalardan gomulur); toplam 225 kontrol."
+        run: echo "Testler jsdom icinde calisir; CDN'e cikilmaz (React yerel kopyalardan gomulur); toplam 443 kontrol (arayuz agaci Rust'ta; eski arayuzle DOM esdegerligi test-arayuz.js'te)."
