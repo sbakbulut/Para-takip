@@ -19,6 +19,7 @@
 use crate::js;
 use serde_json::{Map, Value, json};
 
+pub mod ai;
 pub mod borc;
 pub mod butce;
 pub mod harcama;
@@ -176,6 +177,8 @@ pub fn ciz(ad: &str, model: Option<&Value>) -> Result<Value, String> {
         "butce" => Ok(butce::sekme(m)),
         "ozet" => Ok(ozet::sekme(m)),
         "kabuk" => Ok(kabuk::kabuk(m)),
+        "aiSor" => Ok(ai::sor(m)),
+        "aiOn" => Ok(ai::on(m)),
         _ => Err(format!("tanimsiz gorunum: {ad}")),
     }
 }

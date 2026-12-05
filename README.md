@@ -3,8 +3,16 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.7` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 406 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.8` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 410 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## AI pencereleri Rust'ta (v13.8)
+
+"AI'a Sor" sohbeti ve harcama öncesi "Akıl Danışma" penceresi Rust'ta (`cekirdek/src/gorunum/ai.rs`).
+Ağ çağrıları (DeepSeek), odak/kaydırma ve Enter ile gönderme JS işleyicilerinde kalır.
+
+- **Eşdeğerlik:** 2 yeni senaryo, sahte `fetch` ile (iki pencere aynı yanıtı alır): ön kontrol →
+  karar → vazgeç / yine de kaydet; sohbet → yanıt → yeni sohbet; İngilizce 401 hata yolu.
 
 ## Uygulama kabuğu Rust'ta (v13.7)
 
@@ -90,7 +98,7 @@ tahmini. Türetilmiş değerler (toplam borç, yüzde, kalan, ay sayısı) Rust'
   `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
 - **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
   WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
-- Sıradaki: Ayarlar paneli, AI pencereleri ve Jev panelleri (JS yuvaları) (her biri ayrı sürüm ve eşdeğerlik testiyle).
+- Sıradaki: Ayarlar paneli ve Jev panelleri (JS yuvaları) (her biri ayrı sürüm ve eşdeğerlik testiyle).
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -167,10 +175,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
-== test-arayuz.js:        ALL PASS  28/28
+== test-arayuz.js:        ALL PASS  32/32
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 406 kontrol, 0 hata
+TAMAMI GECTI — 410 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)

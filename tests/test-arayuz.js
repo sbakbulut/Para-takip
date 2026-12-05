@@ -311,5 +311,40 @@ async function senaryo(ad, ayar, adimlar) {
     ["tema geri", (w) => click(w, dugme(w, "☀️", 0, true))],
   ]);
 
+  /* ---- AI pencereleri (v13.8): ag sahte (fetch), iki pencerede ayni yanit ---- */
+  const aiYanit = (metin) => () => Promise.resolve({ ok: true, status: 200,
+    text: async () => JSON.stringify({ choices: [{ message: { content: metin } }] }),
+    json: async () => ({ choices: [{ message: { content: metin } }] }) });
+  const aiHata = () => Promise.resolve({ ok: false, status: 401,
+    text: async () => JSON.stringify({ error: { message: "Authentication Fails" } }),
+    json: async () => ({ error: { message: "Authentication Fails" } }) });
+  const soruKutusu = (w) => w.document.querySelector("textarea");
+  await senaryo("ai pencereleri", { storage: { pk_ai_key: "sk-test-1234567890" }, fetch: aiYanit("Bu ay market harcaman yüksek.\nAbonelikleri gözden geçir.") }, [
+    ["tutar", (w) => yaz(w, tutar(w), "750")],
+    ["on kontrol", (w) => click(w, dugme(w, "Akıl Danış"))],
+    ["bekle", () => {}],
+    ["bekle 2", () => {}],
+    ["vazgec", (w) => click(w, dugme(w, "Vazgeçtim", 0, true))],
+    ["on kontrol 2", (w) => click(w, dugme(w, "Akıl Danış"))],
+    ["bekle 3", () => {}],
+    ["yine de kaydet", (w) => click(w, dugme(w, "Yine de Kaydet", 0, true))],
+    ["ozet", (w) => click(w, Array.from(w.document.querySelectorAll("button.tab-btn")).find((b) => b.textContent.indexOf("Özet") !== -1))],
+    ["ai'ya sor", (w) => click(w, dugme(w, "💬 AI'ya Sor", 0, true))],
+    ["soru yaz", (w) => { const t = soruKutusu(w); const set = Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype, "value").set; set.call(t, "Market harcamam fazla mı?"); t.dispatchEvent(new w.Event("input", { bubbles: true })); }],
+    ["gonder", (w) => click(w, dugme(w, "↑", 0, true))],
+    ["bekle 4", () => {}],
+    ["bekle 5", () => {}],
+    ["yeni sohbet", (w) => click(w, dugme(w, "Yeni Sohbet"))],
+    ["kapat", (w) => click(w, dugme(w, "×", 0, true))],
+  ]);
+
+  await senaryo("ai hata", { storage: { pk_ai_key: "sk-test-1234567890", pk_lang: "en" }, fetch: aiHata }, [
+    ["amount", (w) => yaz(w, tutar(w), "120")],
+    ["pre check", (w) => click(w, dugme(w, "Ask AI (Before"))],
+    ["wait", () => {}],
+    ["wait 2", () => {}],
+    ["close", (w) => click(w, dugme(w, "×", 0, true))],
+  ]);
+
   s.done();
 })().catch((e) => { console.error(e); process.exit(1); });
