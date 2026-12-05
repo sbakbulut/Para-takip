@@ -1,6 +1,6 @@
 /**
  * eski-jev-mantik.js — Rust/WASM'a tasinan Jev MANTIK katmaninin ESKI JavaScript kodu (v12.9),
- * index.html'den AYNEN kopyalanmistir. Yalniz test-cekirdek.js kullanir; uygulamada YUKLENMEZ.
+ * index.html'den AYNEN kopyalanmistir (tek istisna: v13.1 onem sirasi duzeltmesi, bkz. jevScanAnomalies). Yalniz test-cekirdek.js kullanir; uygulamada YUKLENMEZ.
  * Bagimliliklar (parseNum, prd, jevNorm, jevTokens, jevProb01, jevClamp01, jevSoftmax,
  * jevLocalAnswer, istatistik) eski-cekirdek.js ile ayni baglamdan gelir.
  */
@@ -865,7 +865,10 @@ function jevScanAnomalies(tc,lang,todayKey){
   /* Onem sirasi: high -> warn -> info, sonra skor; ayni tur+kategori teke iner */
   var rank={high:0,warn:1,info:2};
   out.sort(function(a,b){
-    var r=(rank[a.severity]||9)-(rank[b.severity]||9);
+    /* v13.1 DUZELTMESI (Rust ile ayni): eski kod "(rank[x]||9)" idi; high=0 falsy oldugu icin
+       "high" sona dusuyordu. Esdegerlik testi duzeltilmis siralamayi karsilastirir. */
+    var ra=(a.severity in rank)?rank[a.severity]:9,rb=(b.severity in rank)?rank[b.severity]:9;
+    var r=ra-rb;
     if(r!==0)return r;
     return b.score-a.score;
   });

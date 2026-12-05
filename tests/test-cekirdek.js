@@ -202,8 +202,12 @@ function yakin(a, b) {
     const budgets = sec([{}, { market: 2000, yemek: "500", abonelik: 100, 7: 50 }, { market: 100 }]);
     return [sec([{ expenses: ex, categories: katlar(), budgets: budgets }, { expenses: ex.slice(0, 5), categories: KATS }, null, { expenses: ex }]), sec(["tr", "en"]), bugun];
   };
-  let bulunan = 0; const turler = new Set();
-  karsilastir("jevScanAnomalies", () => tarama(), 400, (a) => { const o = yeni("jevScanAnomalies", [a[0], a[1], a[2], SIMDI, 12]); bulunan += o.length; o.forEach((x) => turler.add(x.kind)); return o; });
+  let bulunan = 0, sirasiz = 0, highOnde = 0; const turler = new Set(), RANK = { high: 0, warn: 1, info: 2 };
+  karsilastir("jevScanAnomalies", () => tarama(), 400, (a) => { const o = yeni("jevScanAnomalies", [a[0], a[1], a[2], SIMDI, 12]); bulunan += o.length; o.forEach((x) => turler.add(x.kind));
+    for (let i = 1; i < o.length; i++) if (RANK[o[i - 1].severity] > RANK[o[i].severity]) sirasiz++;
+    if (o.length > 1 && o[0].severity === "high" && o.some((x) => x.severity !== "high")) highOnde++;
+    return o; });
+  s.ok("jevScanAnomalies: onem sirasi high -> warn -> info (v13.1; " + highOnde + " karisik listede high basta)", sirasiz === 0 && highOnde > 5);
   s.ok("jevScanAnomalies: rastgele veride anomali uretildi (" + bulunan + "; turler: " + [...turler].sort().join(",") + ")", bulunan > 100 && turler.size >= 7);
   karsilastir("jevDayList", () => [harcamalar(30)], 500, app("jevDayList"));
   karsilastir("jevDailySeries", () => { const t = tarama(); const ex = (t[0] && t[0].expenses) || []; return [eski.jevDayList(ex), sec(["market", 7, "7", "yemek"]), sec([30, 5, 0, 2.5]), t[2]]; }, 500, app("jevDailySeries"));

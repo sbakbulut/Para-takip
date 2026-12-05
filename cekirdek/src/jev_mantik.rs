@@ -1782,8 +1782,9 @@ pub fn scan_anomalies(tc: Option<&Value>, bugun: Option<&Value>, simdi: f64, aza
         }
     }
 
-    // Onem sirasi: (rank || 9) — "high" 0 oldugu icin 9 sayilir (eski davranis korunur).
+    // Onem sirasi: high -> warn -> info (v13.1: eski `(rank || 9)` "high"i sona atiyordu).
     let sira = |o: &str| match o {
+        "high" => 0.0,
         "warn" => 1.0,
         "info" => 2.0,
         _ => 9.0,
@@ -1874,6 +1875,24 @@ mod testler {
         assert_eq!(tarih_anahtari(tarih_kur(2026.0, -1.0, 1.0)), "2025-12-01");
         assert_eq!(tarih_anahtari(tarih_kur(50.0, 0.0, 1.0)), "1950-01-01");
         assert_eq!(tarih_anahtari(tarih_kur(f64::NAN, 0.0, 1.0)), "NaN-NaN-NaN");
+    }
+
+    #[test]
+    fn onem_sirasi_high_once() {
+        let mut ex = Vec::new();
+        for ay in 1..=6 {
+            ex.push(json!({"category": "abonelik", "amount": 99, "note": "Netflix uyelik", "date": format!("2026-0{ay}-05")}));
+            ex.push(json!({"category": "kira", "amount": 50, "note": "site aidati", "date": format!("2026-0{}-07", ay.min(3))}));
+        }
+        let tc = json!({"expenses": ex, "categories": [{"id": "abonelik"}, {"id": "kira"}], "budgets": {}});
+        let o = scan_anomalies(Some(&tc), Some(&json!("2026-06-20")), 0.0, 12.0).unwrap();
+        let onem: Vec<&str> = o
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["severity"].as_str().unwrap())
+            .collect();
+        assert_eq!(onem, ["high", "info"]);
     }
 
     #[test]

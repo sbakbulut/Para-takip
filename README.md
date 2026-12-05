@@ -3,8 +3,8 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.0` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 377 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.1` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 378 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -27,8 +27,9 @@ Arayüz ve davranış aynı; JS'te yalnız ince sarmalayıcılar kaldı.
   Rust sonucunu eski JS koduyla (`tests/eski-jev-mantik.js`, `index.html`'den aynen kopya,
   uygulamada yüklenmez) karşılaştırır; uygulama sarmalayıcıları (`w.jevX`) üzerinden çağrılır.
   Anomali taramasında 7 anomali türünün hepsi üretilir: hepsi aynı.
-- Korunan eski davranış: anomali sıralamasında `rank.high` 0 olduğu için `(rank||9)` "high"ı
-  sona koyar (görünen sıra değişmesin diye aynen korundu).
+- **v13.1 düzeltmesi:** anomali sıralamasında eski `(rank[x]||9)` ifadesi `high` (0) için 9 verdiği
+  için en önemli uyarılar listenin sonuna düşüyordu. Artık sıra `high → warn → info`; test,
+  her rastgele taramada sıranın bozulmadığını kontrol eder.
 - WASM 376 KB (gzip ~140 KB).
 
 ## Rust/WebAssembly çekirdek (v12.9)
@@ -79,10 +80,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-sync.js:          ALL PASS  75/75
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
-== test-cekirdek.js:      ALL PASS  64/64
+== test-cekirdek.js:      ALL PASS  65/65
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 377 kontrol, 0 hata
+TAMAMI GECTI — 378 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)
@@ -110,7 +111,7 @@ izi olmaması (`Sesli Sohbet`/`Voice Chat`, `speechSynthesis`, `SpeechRecognitio
 ```
 $ npm test
 == test.js:               ALL PASS  98/98
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -138,7 +139,7 @@ konsol hatası olmaması.
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -166,7 +167,7 @@ TAMAMI GECTI — 293 kontrol, 0 hata
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  99/99
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -195,7 +196,7 @@ sonra / kategori başlığından ve not alanından önce gelmesi, başlık ve ka
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  93/93
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -232,7 +233,7 @@ demo verinin diske yazılmaması ve İngilizce etiketler.
 ```
 $ npm test
 == test.js:               ALL PASS  89/89
-== test-sync.js:          ALL PASS  64/64
+== test-sync.js:          ALL PASS  65/65
 == test-jev.js:           ALL PASS  85/85
 == test-category-order.js: ALL PASS  34/34
 == test-runner.js:        ALL PASS  2/2
@@ -268,7 +269,7 @@ Bu sürüm **uygulama davranışını değiştirmez**; deponun doğrulanabilirli
 ```
 $ npm test
 == test.js:      ALL PASS  89/89
-== test-sync.js: ALL PASS  64/64
+== test-sync.js: ALL PASS  65/65
 == test-jev.js:  ALL PASS  85/85
 == test-runner.js: ALL PASS  2/2
 
