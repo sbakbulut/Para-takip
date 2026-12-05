@@ -189,6 +189,10 @@ pub fn turet(s: Option<&Value>, kat: Option<&Value>, sec: Option<&Value>) -> Val
     o.insert("mComp".into(), Value::Array(m_comp));
     o.insert("cashflow".into(), Value::Array(nakit));
     o.insert("budgetAlert".into(), json!(butce_uyari));
+    o.insert(
+        "annualData".into(),
+        yillik(s, kat, js::number(sec.get("nowY"))),
+    );
     Value::Object(o)
 }
 
@@ -490,4 +494,256 @@ fn alti_ay(s: &Value, sec: &Value) -> Vec<Value> {
     }
     aylar.reverse();
     aylar
+}
+
+/// `annualData`: secili yilin 12 ayi.
+fn yillik(s: &Value, kat: &[Value], yil: f64) -> Value {
+    let harcamalar = js::dizi(s.get("expenses"), usize::MAX);
+    let (mut gelir, mut gider) = (0.0, 0.0);
+    let mut kat_top = Toplam::default();
+    for m in 0..12 {
+        let mk = ay_anahtari(yil, f64::from(m));
+        let ex: Vec<&Value> = harcamalar.iter().filter(|e| ayda(e, &mk)).collect();
+        gider += ex.iter().fold(0.0, |t, e| t + tutar(e));
+        for e in &ex {
+            kat_top.ekle(js::string(e.get("category")), tutar(e));
+        }
+        gelir += js::number(Some(&ay_geliri(s, &mk)));
+    }
+    let mut en: Option<String> = None;
+    let mut en_tutar = 0.0;
+    for k in kat_top.anahtarlar() {
+        let x = kat_top.al(&k);
+        if x > en_tutar {
+            en_tutar = x;
+            en = Some(k);
+        }
+    }
+    let net = gelir - gider;
+    json!({
+        "income": js::sayi(gelir),
+        "expense": js::sayi(gider),
+        "net": js::sayi(net),
+        "rate": if gelir > 0.0 { js::sayi(yuvarla((net / gelir) * 100.0)) } else { Value::Null },
+        "topCat": en.map_or(Value::Null, |id| kategori(kat, &id))
+    })
+}
+
+/// `monthlyAiDraftSafe`: AI girdisinden yerel taslak (baslik, ozet, maddeler, aksiyonlar).
+/// `para`: JS'te `f()` ile bicimlenmis tutarlar (`exp`, `anom`, `day`); `Intl` JS'te kalir.
+pub fn ai_taslak(ai: Option<&Value>, dil: &str, kip: f64, para: Option<&Value>) -> Value {
+    let Some(ai) = ai.filter(|v| js::dogru(Some(v))) else {
+        return Value::Null;
+    };
+    let tr = dil == "tr";
+    let p = |a: &str| js::string(para.and_then(|x| x.get(a)));
+    let n = |v: &Value, a: &str| js::number(v.get(a));
+    let st = |v: &Value| js::string(Some(v));
+    let r = |x: f64| js::sayi_metni(yuvarla(x));
+    let top = &ai["totals"];
+    let degisim = n(top, "deltaAmount");
+    let gider = ya_sifir(top.get("expense"));
+    let gelir = ya_sifir(top.get("income"));
+    let kapsama = || r(js::min(999.0, (gider / gelir) * 100.0));
+    let sec3 = |a: &str, b: &str, c: &str| {
+        (if degisim > 0.0 {
+            a
+        } else if degisim < 0.0 {
+            b
+        } else {
+            c
+        })
+        .to_string()
+    };
+    let fx = p("exp");
+    let (baslik, ozet) = match (tr, kip as i64) {
+        (true, 0) => (
+            sec3(
+                "Bu ay harcama temposu biraz hızlanmış görünüyor.",
+                "Bu ay harcama tarafı daha kontrollü ilerliyor.",
+                "Bu ay genel harcama dengesi korunmuş görünüyor.",
+            ),
+            format!(
+                "Bu ay toplam {fx} harcandı{}",
+                if gelir > 0.0 {
+                    format!(
+                        ". Gelirin yaklaşık %{} kadarlık kısmı kullanıldı.",
+                        kapsama()
+                    )
+                } else {
+                    ".".into()
+                }
+            ),
+        ),
+        (true, 1) => (
+            sec3(
+                "Bu ay para akışında biraz daha dikkat isteyen bir tablo var.",
+                "Bu ay para yönetimi geçen aya göre daha rahat görünüyor.",
+                "Bu ay para akışı dengeli bir çizgide ilerliyor.",
+            ),
+            format!(
+                "Harcamaların ana resmi daha net: toplam gider {fx}{}",
+                if gelir > 0.0 {
+                    format!(" ve bu rakam gelirin %{} seviyesinde.", kapsama())
+                } else {
+                    ".".into()
+                }
+            ),
+        ),
+        (true, _) => (
+            sec3(
+                "Bu ay ufak bir kontrol hamlesi yapmak iyi gelebilir.",
+                "Bu ay kontrol sende, aynı tempoyu korumak yeterli görünüyor.",
+                "Bu ay ekstra bir baskı sinyali görünmüyor.",
+            ),
+            format!(
+                "Kısa bakışta toplam gider {fx}{}",
+                if gelir > 0.0 {
+                    format!(
+                        " ve gelirinin %{} kadarlık bölümü harcamaya gitmiş.",
+                        kapsama()
+                    )
+                } else {
+                    ".".into()
+                }
+            ),
+        ),
+        (false, k) => {
+            let b = match k {
+                0 => sec3(
+                    "Spending pressure looks higher this month.",
+                    "Spending looks more controlled this month.",
+                    "Spending balance looks stable this month.",
+                ),
+                1 => sec3(
+                    "Cash flow needs closer attention this month.",
+                    "Money management looks easier than last month.",
+                    "Cash flow looks balanced this month.",
+                ),
+                _ => sec3(
+                    "A more careful pace may help this month.",
+                    "You seem to be in control this month.",
+                    "The overall balance is holding steady.",
+                ),
+            };
+            let o = if k == 0 || k == 1 {
+                format!(
+                    "Total spending is {fx}{}",
+                    if gelir > 0.0 {
+                        format!(", with spending at {}% of income.", kapsama())
+                    } else {
+                        ".".into()
+                    }
+                )
+            } else {
+                format!(
+                    "This month total spending reached {fx}{}",
+                    if gelir > 0.0 {
+                        format!(" and used {}% of income.", kapsama())
+                    } else {
+                        ".".into()
+                    }
+                )
+            };
+            (b, o)
+        }
+    };
+    let ilk = ai["topCategories"].get(0).filter(|v| js::dogru(Some(v)));
+    let notable = &ai["notable"];
+    let butce = &ai["budget"];
+    let butce_var = js::dogru(Some(butce));
+    let tekrar_pay = n(&ai["recurring"], "sharePct");
+    let mut maddeler = Vec::new();
+    if let Some(k) = ilk {
+        let (ad, pay) = (st(&k["label"]), r(n(k, "sharePct")));
+        maddeler.push(if tr {
+            format!("{ad} bu ay toplam harcamanın %{pay} kadarını oluşturuyor.")
+        } else {
+            format!("{ad} makes up {pay}% of this month's spending.")
+        });
+    }
+    let an = &notable["anomaly"];
+    let gun = &notable["topDay"];
+    if js::dogru(Some(an)) {
+        let (t, a) = (st(&an["date"]), p("anom"));
+        maddeler.push(if tr {
+            format!("{t} tarihinde {a} tutarında dikkat isteyen bir harcama görünüyor.")
+        } else {
+            format!("There is a notable {a} expense on {t}.")
+        });
+    } else if js::dogru(Some(gun)) {
+        let (t, a) = (st(&gun["date"]), p("day"));
+        maddeler.push(if tr {
+            format!("{t} tarihinde {a} ile ayın en yoğun harcama günü yaşandı.")
+        } else {
+            format!("The heaviest spending day was {t} with {a}.")
+        });
+    }
+    if butce_var {
+        let (ad, o) = (st(&butce["category"]), r(n(butce, "ratio") * 100.0));
+        maddeler.push(if tr {
+            format!("{ad} bütçesi şu an %{o} seviyesinde.")
+        } else {
+            format!("{ad} budget usage is at {o}%.")
+        });
+    } else if tekrar_pay >= 35.0 {
+        let o = r(tekrar_pay);
+        maddeler.push(if tr {
+            format!("Tekrarlayan harcamalar toplam giderin %{o} kadarını oluşturuyor.")
+        } else {
+            format!("Recurring expenses account for {o}% of spending.")
+        });
+    }
+    maddeler.truncate(3);
+    let mut aksiyon = Vec::new();
+    if butce_var && n(butce, "ratio") >= 0.85 {
+        let ad = st(&butce["category"]);
+        aksiyon.push(if tr {
+            format!("{ad} limitini ay bitmeden bir kez daha kontrol et.")
+        } else {
+            format!("Watch the {ad} budget again before month-end.")
+        });
+    }
+    if let Some(k) = ilk {
+        let ad = st(&k["label"]);
+        aksiyon.push(if tr {
+            format!("Tasarruf için ilk bakman gereken yer {ad} kategorisi olabilir.")
+        } else {
+            format!("The first place to review for savings could be {ad}.")
+        });
+    }
+    if tekrar_pay >= 35.0 {
+        aksiyon.push(
+            (if tr {
+                "Tekrarlayan ödemeleri tek tek gözden geçirmek faydalı olabilir."
+            } else {
+                "It may help to review recurring payments one by one."
+            })
+            .to_string(),
+        );
+    }
+    if aksiyon.is_empty() {
+        aksiyon.push(
+            (if tr {
+                "Belirgin bir risk görünmüyor; mevcut tempoyu koruman yeterli."
+            } else {
+                "There is no strong risk signal; keeping the same pace is enough."
+            })
+            .to_string(),
+        );
+    }
+    aksiyon.truncate(2);
+    let etiketler: [&str; 3] = if tr {
+        ["Dengeli Yorum", "Analitik Yorum", "Aksiyon Odağı"]
+    } else {
+        ["Balanced", "Analytical", "Action"]
+    };
+    json!({
+        "headline": baslik,
+        "summary": ozet,
+        "bullets": maddeler,
+        "actions": aksiyon,
+        "mode": js::sayi(kip),
+        "modeLabel": etiketler.get(kip as usize).map_or(Value::Null, |x| json!(x))
+    })
 }

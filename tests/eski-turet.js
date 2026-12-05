@@ -134,4 +134,64 @@ function eskiTuret(S, cats, o) {
     mIn: mIn, cIn: cIn, incMKval: incMKval, monthlyAiInput: monthlyAiInput, cSp: cSp, tD: tD, mComp: mComp,
     cashflow: cashflow, budgetAlert: budgetAlert };
 }
-if (typeof module !== "undefined") module.exports = { eskiTuret: eskiTuret };
+/* index.html v14.1'den betikle kopyalandi (monthlyAiDraftSafe ve annualData govdeleri, degistirilmeden). */
+function eskiAiTaslak(monthlyAiInput,lang,aiVer,f){
+    if(!monthlyAiInput)return null;
+    var ai=monthlyAiInput;
+    var aiMode=aiVer%3;
+    var exp=ai.totals.expense||0,inc=ai.totals.income||0;
+    var coverage=inc>0?(exp/inc):null;
+    var headline="",summary="";
+    if(lang==="tr"){
+      if(aiMode===0){
+        headline=ai.totals.deltaAmount>0?"Bu ay harcama temposu biraz h\u0131zlanm\u0131\u015f g\u00f6r\u00fcn\u00fcyor.":ai.totals.deltaAmount<0?"Bu ay harcama taraf\u0131 daha kontroll\u00fc ilerliyor.":"Bu ay genel harcama dengesi korunmu\u015f g\u00f6r\u00fcn\u00fcyor.";
+        summary="Bu ay toplam "+f(exp)+" harcand\u0131"+(inc>0?". Gelirin yakla\u015f\u0131k %"+Math.round(Math.min(999,coverage*100))+" kadarl\u0131k k\u0131sm\u0131 kullan\u0131ld\u0131.":".");
+      }else if(aiMode===1){
+        headline=ai.totals.deltaAmount>0?"Bu ay para ak\u0131\u015f\u0131nda biraz daha dikkat isteyen bir tablo var.":ai.totals.deltaAmount<0?"Bu ay para y\u00f6netimi ge\u00e7en aya g\u00f6re daha rahat g\u00f6r\u00fcn\u00fcyor.":"Bu ay para ak\u0131\u015f\u0131 dengeli bir \u00e7izgide ilerliyor.";
+        summary="Harcamalar\u0131n ana resmi daha net: toplam gider "+f(exp)+(inc>0?" ve bu rakam gelirin %"+Math.round(Math.min(999,coverage*100))+" seviyesinde.":".");
+      }else{
+        headline=ai.totals.deltaAmount>0?"Bu ay ufak bir kontrol hamlesi yapmak iyi gelebilir.":ai.totals.deltaAmount<0?"Bu ay kontrol sende, ayn\u0131 tempoyu korumak yeterli g\u00f6r\u00fcn\u00fcyor.":"Bu ay ekstra bir bask\u0131 sinyali g\u00f6r\u00fcnm\u00fcyor.";
+        summary="K\u0131sa bak\u0131\u015fta toplam gider "+f(exp)+(inc>0?" ve gelirinin %"+Math.round(Math.min(999,coverage*100))+" kadarl\u0131k b\u00f6l\u00fcm\u00fc harcamaya gitmi\u015f.":".");
+      }
+    }else{
+      if(aiMode===0){
+        headline=ai.totals.deltaAmount>0?"Spending pressure looks higher this month.":ai.totals.deltaAmount<0?"Spending looks more controlled this month.":"Spending balance looks stable this month.";
+        summary="Total spending is "+f(exp)+(inc>0?", with spending at "+Math.round(Math.min(999,coverage*100))+"% of income.":".");
+      }else if(aiMode===1){
+        headline=ai.totals.deltaAmount>0?"Cash flow needs closer attention this month.":ai.totals.deltaAmount<0?"Money management looks easier than last month.":"Cash flow looks balanced this month.";
+        summary="Total spending is "+f(exp)+(inc>0?", with spending at "+Math.round(Math.min(999,coverage*100))+"% of income.":".");
+      }else{
+        headline=ai.totals.deltaAmount>0?"A more careful pace may help this month.":ai.totals.deltaAmount<0?"You seem to be in control this month.":"The overall balance is holding steady.";
+        summary="This month total spending reached "+f(exp)+(inc>0?" and used "+Math.round(Math.min(999,coverage*100))+"% of income.":".");
+      }
+    }
+    var bullets=[];
+    if(ai.topCategories[0])bullets.push(lang==="tr"?ai.topCategories[0].label+" bu ay toplam harcaman\u0131n %"+Math.round(ai.topCategories[0].sharePct)+" kadar\u0131n\u0131 olu\u015fturuyor.":ai.topCategories[0].label+" makes up "+Math.round(ai.topCategories[0].sharePct)+"% of this month's spending.");
+    if(ai.notable.anomaly)bullets.push(lang==="tr"?ai.notable.anomaly.date+" tarihinde "+f(ai.notable.anomaly.amount)+" tutar\u0131nda dikkat isteyen bir harcama g\u00f6r\u00fcn\u00fcyor.":"There is a notable "+f(ai.notable.anomaly.amount)+" expense on "+ai.notable.anomaly.date+".");
+    else if(ai.notable.topDay)bullets.push(lang==="tr"?ai.notable.topDay.date+" tarihinde "+f(ai.notable.topDay.amount)+" ile ay\u0131n en yo\u011fun harcama g\u00fcn\u00fc ya\u015fand\u0131.":"The heaviest spending day was "+ai.notable.topDay.date+" with "+f(ai.notable.topDay.amount)+".");
+    if(ai.budget)bullets.push(lang==="tr"?ai.budget.category+" b\u00fct\u00e7esi \u015fu an %"+Math.round(ai.budget.ratio*100)+" seviyesinde.":ai.budget.category+" budget usage is at "+Math.round(ai.budget.ratio*100)+"%.");
+    else if(ai.recurring.sharePct>=35)bullets.push(lang==="tr"?"Tekrarlayan harcamalar toplam giderin %"+Math.round(ai.recurring.sharePct)+" kadar\u0131n\u0131 olu\u015fturuyor.":"Recurring expenses account for "+Math.round(ai.recurring.sharePct)+"% of spending.");
+    bullets=bullets.slice(0,3);
+    var actions=[];
+    if(ai.budget&&ai.budget.ratio>=0.85)actions.push(lang==="tr"?ai.budget.category+" limitini ay bitmeden bir kez daha kontrol et.":"Watch the "+ai.budget.category+" budget again before month-end.");
+    if(ai.topCategories[0])actions.push(lang==="tr"?"Tasarruf i\u00e7in ilk bakman gereken yer "+ai.topCategories[0].label+" kategorisi olabilir.":"The first place to review for savings could be "+ai.topCategories[0].label+".");
+    if(ai.recurring.sharePct>=35)actions.push(lang==="tr"?"Tekrarlayan \u00f6demeleri tek tek g\u00f6zden ge\u00e7irmek faydal\u0131 olabilir.":"It may help to review recurring payments one by one.");
+    if(actions.length===0)actions.push(lang==="tr"?"Belirgin bir risk g\u00f6r\u00fcnm\u00fcyor; mevcut tempoyu koruman yeterli.":"There is no strong risk signal; keeping the same pace is enough.");
+    return{headline:headline,summary:summary,bullets:bullets,actions:actions.slice(0,2),mode:aiMode,modeLabel:lang==="tr"?["Dengeli Yorum","Analitik Yorum","Aksiyon Oda\u011f\u0131"][aiMode]:["Balanced","Analytical","Action"] [aiMode]};
+}
+function eskiYillik(S,cats,now,mkk){
+  function fc(id){return cats.find(function(c){return c.id===id})||{icon:"📦",label:id,color:"#78716c"}}
+    var yr=now.getFullYear();var totalInc=0;var totalExp=0;var catMap={};
+    for(var m=0;m<12;m++){
+      var mk2=mkk(yr,m);
+      var exps=S.expenses.filter(function(e){return e.date&&e.date.startsWith(mk2)});
+      totalExp+=exps.reduce(function(s,e){return s+e.amount},0);
+      exps.forEach(function(e){catMap[e.category]=(catMap[e.category]||0)+e.amount});
+      var incE=(S.incomeEntries||[]).filter(function(e){return e.monthKey===mk2});
+      totalInc+=incE.length>0?incE.reduce(function(s,e){return s+e.amount},0):((S.incomes&&S.incomes[mk2])||0);
+    }
+    var topCatId=null,topCatAmt=0;Object.keys(catMap).forEach(function(k){if(catMap[k]>topCatAmt){topCatAmt=catMap[k];topCatId=k}});
+    var net=totalInc-totalExp;var rate=totalInc>0?Math.round((net/totalInc)*100):null;
+    return{income:totalInc,expense:totalExp,net:net,rate:rate,topCat:topCatId?fc(topCatId):null};
+}
+if (typeof module !== "undefined") module.exports = { eskiTuret: eskiTuret, eskiAiTaslak: eskiAiTaslak, eskiYillik: eskiYillik };

@@ -7,7 +7,7 @@
  */
 const { createSuite } = require("./tiny");
 const { boot } = require("./harness");
-const { eskiTuret } = require("./eski-turet");
+const { eskiTuret, eskiAiTaslak, eskiYillik } = require("./eski-turet");
 
 const s = createSuite("test-turet.js");
 let tohum = 20261205;
@@ -53,7 +53,11 @@ function kategoriler() {
   const w = await boot({ skipRenderWait: true });
   const N = 1500;
   const alanlar = ["tM", "tSe", "tT", "cTo", "eDs", "todayTopCat", "monthlyInsights", "mIn", "cIn", "incMKval",
-    "monthlyAiInput", "cSp", "tD", "mComp", "cashflow", "budgetAlert"];
+    "monthlyAiInput", "cSp", "tD", "mComp", "cashflow", "budgetAlert", "annualData"];
+  /* Para bicimi (Intl) JS'te kalir: test icin ayirt edici bir sahte f(). */
+  const f = (x) => "F(" + String(x) + ")";
+  const mkkJs = (y, m) => y + "-" + String(m + 1).padStart(2, "0");
+  let taslakHata = null, taslakSayi = 0;
   const hatalar = {};
   for (let i = 0; i < N; i++) {
     const S = durum(), cats = kategoriler();
@@ -62,12 +66,24 @@ function kategoriler() {
     const o = { vMK: sec(AYLAR.concat([cMK])), cMK, incMK: sec(AYLAR), dt: gun(sec(AYLAR)),
       today: cMK + "-" + String(nowDay).padStart(2, "0"), nowDay, nowY, nowM, MN: sec([MO, MOE]) };
     const eski = eskiTuret(S, cats, o);
+    eski.annualData = eskiYillik(S, cats, new Date(o.nowY, o.nowM, o.nowDay), mkkJs);
     const yeni = w.PK.cagir("turet", [S, cats, o]);
+    for (const lang of ["tr", "en"]) {
+      const ai = eski.monthlyAiInput;
+      const aiVer = int(6);
+      const x = JSON.stringify(eskiAiTaslak(ai, lang, aiVer, f));
+      const para = ai ? { exp: f(ai.totals.expense || 0), anom: ai.notable.anomaly ? f(ai.notable.anomaly.amount) : "",
+        day: ai.notable.topDay ? f(ai.notable.topDay.amount) : "" } : {};
+      const y = JSON.stringify(w.PK.cagir("aiTaslak", [yeni.monthlyAiInput, lang, aiVer % 3, para]));
+      if (ai) taslakSayi++;
+      if (x !== y && !taslakHata) taslakHata = "durum " + i + " " + lang + "\n  eski: " + x + "\n  yeni: " + y;
+    }
     for (const a of alanlar) {
       const x = JSON.stringify(eski[a]), y = JSON.stringify(yeni[a]);
       if (x !== y && !hatalar[a]) hatalar[a] = "durum " + i + "\n  eski: " + x.slice(0, 400) + "\n  yeni: " + y.slice(0, 400);
     }
   }
+  s.ok("aiTaslak: " + taslakSayi + " dolu girdide (3 kip x 2 dil) eski taslakla birebir", !taslakHata && taslakSayi > 1000, taslakHata || "");
   for (const a of alanlar) s.ok("turet." + a + ": " + N + " rastgele durumda eski hesapla birebir", !hatalar[a], hatalar[a] || "");
   s.done();
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -80,6 +80,7 @@ pub fn cagir(ad: &str, args: &[Value]) -> Result<Value, String> {
         "jevTokens" => json!(jev::tokens(a(0))),
         "gorunum" => gorunum::ciz(&js::string(a(0)), a(1))?,
         "turet" => turet::turet(a(0), a(1), a(2)),
+        "aiTaslak" => turet::ai_taslak(a(0), &js::string(a(1)), n(2), a(3)),
         "jevNormalizeAnswers" => jev_mantik::normalize_answers(a(0), a(1)),
         "jevParseLoose" => jev_mantik::parse_loose(&js::string(a(0))),
         "jevExtractAmount" => jev_mantik::extract_amount(a(0)),
@@ -159,6 +160,7 @@ pub const FONKSIYONLAR: &[&str] = &[
     "jevAnomalyToPrompt",
     "gorunum",
     "turet",
+    "aiTaslak",
 ];
 
 // ─── WASM disa aktarimi ───

@@ -3,8 +3,19 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v14.1` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 441 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v14.2` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 443 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Yerel AI taslağı ve yıllık özet Rust'ta (v14.2)
+
+- **Yerel AI taslağı** (`monthlyAiDraftSafe`: başlık, özet, maddeler, aksiyonlar; 3 ton × 2 dil):
+  `PK.cagir("aiTaslak", ...)` (`turet::ai_taslak`). Para metni (`Intl`) JS'te biçimlenip verilir.
+- **Yıllık özet** (`annualData`) artık `turet` çıktısında.
+- **Ölü kod silindi:** `monthlyAiDraft` ve `monthlyAiPrompt` hiçbir yerde kullanılmıyordu
+  (yalnız "Safe" sürümleri kullanılıyor).
+- **Eşdeğerlik:** eski gövdeler `index.html`'den betikle (değiştirilmeden) `tests/eski-turet.js`'e
+  kopyalandı; `test-turet.js` taslağı ~2.600 dolu girdide (3 ton × 2 dil, ayırt edici sahte `f()`),
+  yıllık özeti 1500 durumda birebir karşılaştırır.
 
 ## Türetilmiş veriler Rust'ta (v14.1)
 
@@ -15,8 +26,9 @@ Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`)
   bugün en çok kategori, aylık içgörüler (`monthlyInsights`), AI girdisi (`monthlyAiInput`),
   gelirler (`mIn`, `cIn`, `incMKval`), bu ay harcama (`cSp`), toplam borç (`tD`), 6 aylık
   karşılaştırma (`mComp`), nakit akışı, bütçe uyarısı.
-- JS'te kalan: harcama listeleri (`mEx`, `sEx`, `incMKEntries`; düzenleme için nesne kimliği),
-  AI taslak metinleri (`Intl` para biçimi), ay listeleri (`avM`, `incHistMonths`).
+- JS'te kalan: harcama listeleri (`mEx`, `sEx`, `incMKEntries`, arama sonucu `filteredExp`;
+  düzenleme için nesne kimliği), ay listeleri (`avM`, `incHistMonths`), AI istem metni
+  (`JSON.stringify` sayı biçimi JS'e özgü).
 - **Eşdeğerlik:** `tests/test-turet.js`, 1500 rastgele durumda 16 alanı eski hesapla
   (`tests/eski-turet.js`) `JSON.stringify` ile **birebir** karşılaştırır (anahtar ve toplama sırası
   dahil, tolerans yok). Ayrıca 47 arayüz senaryosu değişmeden geçer.
@@ -220,11 +232,11 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
-== test-turet.js:         ALL PASS  16/16
+== test-turet.js:         ALL PASS  18/18
 == test-arayuz.js:        ALL PASS  47/47
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 441 kontrol, 0 hata
+TAMAMI GECTI — 443 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)
