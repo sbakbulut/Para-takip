@@ -19,6 +19,9 @@ adımlar, prompt, kayıtlı notlar) ve günlük limit kartı.
   durumu şimdilik `ozetGrafik` yuvasında (JS, `React.Fragment`); v13.6'da taşınacak.
 - **Eşdeğerlik:** 2 yeni senaryo (Türkçe 13 adım, İngilizce + USD): prompt göster/gizle, yorumu
   yenile, not kaydet/sil, ay gezinme, AI'ya Sor penceresi.
+- **Kasa kayıt düzeltmesi:** art arda iki kayıtta (`sv`) şifreleme asenkron olduğundan eski kayıt
+  yenisinden sonra bitip onun üstüne yazabiliyordu. Artık sıra sayacı var: yalnız en yeni kayıt yazar.
+  `tests/test-category-order.js` son sıranın kasaya yazılmasını bekler (CI'de görülen yarış).
 
 ## Bütçe sekmesi görünümü Rust'ta (v13.4)
 

@@ -131,7 +131,16 @@ function vaultSeed(w) {
   const vaultExpected = [vaultLast].concat(vaultStart.slice(0, vaultStart.length - 1));
   s.eq("kasa modunda da basa tasindi", editLabels(w2), vaultExpected);
 
+  /* Kayit asenkron ve her tasimada tekrarlanir: ilk degisiklik son sira olmayabilir.
+     Son sira sifreli kasaya yazilana kadar bekle (en fazla 5 sn). */
   await waitFor(() => w2.localStorage.getItem(VAULT_KEY) !== seedEnvelope);
+  for (let t0 = Date.now(); Date.now() - t0 < 5000;) {
+    const env = w2.localStorage.getItem(VAULT_KEY);
+    try {
+      if (JSON.stringify(labels(JSON.parse(await w2.vaultDecryptText(env, PASS)).categories)) === JSON.stringify(vaultExpected)) break;
+    } catch (e) { /* yazim surerken okundu; tekrar dene */ }
+    await new Promise((r) => setTimeout(r, 50));
+  }
   const storedEnvelope = w2.localStorage.getItem(VAULT_KEY);
   s.true("yeni sira sifreli kasaya yazildi (duz metin degil)", storedEnvelope !== seedEnvelope && w2.vaultIsEnvelope(storedEnvelope));
   s.eq("kasada harcama verisi sizmiyor (duz metin yok)", storedEnvelope.indexOf("Market") === -1, true);

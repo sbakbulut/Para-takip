@@ -1710,6 +1710,7 @@ function ld(){
   if(__pkInitialState)return JSON.parse(JSON.stringify(__pkInitialState));
   try{var d=localStorage.getItem(KY);return d?JSON.parse(d):sampleDemo()}catch(e){return sampleDemo()}
 }
+sv.sira=0; /* kayit sira sayaci: yalniz en yeni kayit yazar */
 async function sv(d){
   var session=VAULT_SESSION;
   if(d&&d._demo)return false;
@@ -1726,8 +1727,11 @@ async function sv(d){
     return true;
   }
   try{
+    var no=++sv.sira;
     var envelope=await vaultEncryptWithKey(JSON.stringify(d),session.key,session.salt);
     if(VAULT_SESSION!==session)return false;
+    /* Daha yeni bir kayit basladiysa bu eski sonucu yazma (asenkron siralama yarisi). */
+    if(no!==sv.sira)return false;
     localStorage.setItem(VAULT_STORAGE_KEY,envelope);
     return localStorage.getItem(VAULT_STORAGE_KEY)===envelope;
   }catch(e){return false}
