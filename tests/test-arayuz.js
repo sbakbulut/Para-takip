@@ -22,7 +22,8 @@ function depo(w) {
   }
   return o;
 }
-const kok = (w) => w.document.getElementById("root").innerHTML;
+/* Surum metni (APP_VERSION) bilerek farkli: karsilastirmada esitlenir. */
+const kok = (w) => w.document.getElementById("root").innerHTML.replace(/Para Kontrol v\d+\.\d+/g, "Para Kontrol vX");
 
 function fark(a, b) {
   let i = 0;
@@ -288,6 +289,26 @@ async function senaryo(ad, ayar, adimlar) {
     ["odeme", (w) => yaz(w, w.document.querySelector('input[inputmode="decimal"][style*="font-size: 15px"]'), "2500")],
     ["ode", (w) => enter(w, w.document.querySelector('input[inputmode="decimal"][style*="font-size: 15px"]'))],
     ["ozet tekrar", (w) => click(w, Array.from(w.document.querySelectorAll("button")).find((b) => (b.textContent || "").indexOf("Özet") !== -1 && b.textContent.length < 12))],
+  ]);
+
+  /* ---- Uygulama kabugu (v13.7): baslik, demo uyarisi, geri al, sekme cubugu ---- */
+  const sekmeDugme = (w, ad) => Array.from(w.document.querySelectorAll("button.tab-btn")).find((b) => (b.textContent || "").indexOf(ad) !== -1);
+  await senaryo("uygulama kabugu", {}, [
+    ["tema", (w) => click(w, dugme(w, "🌙", 0, true))],
+    ["ayarlar ac", (w) => click(w, dugme(w, "⚙️", 0, true))],
+    ["dil bolumu", (w) => click(w, dugme(w, "Dil"))],
+    ["ingilizce", (w) => click(w, dugme(w, "🇬🇧 English", 0, true))],
+    ["turkce", (w) => click(w, dugme(w, "🇹🇷 Türkçe", 0, true))],
+    ["ayarlar kapat", (w) => click(w, dugme(w, "⚙️", 0, true))],
+    ["harcama sil", (w) => click(w, w.document.querySelectorAll(".exp-row button")[2])],
+    ["geri al", (w) => click(w, dugme(w, "Geri Al", 0, true))],
+    ["harcama sil 2", (w) => click(w, w.document.querySelectorAll(".exp-row button")[2])],
+    ["borc sekmesi", (w) => click(w, sekmeDugme(w, "Borçlar"))],
+    ["butce sekmesi", (w) => click(w, sekmeDugme(w, "Bütçe"))],
+    ["ozet sekmesi", (w) => click(w, sekmeDugme(w, "Özet"))],
+    ["harcama sekmesi", (w) => click(w, sekmeDugme(w, "Harcama"))],
+    ["demo temizle", (w) => click(w, dugme(w, "Temizle", 0, true))],
+    ["tema geri", (w) => click(w, dugme(w, "☀️", 0, true))],
   ]);
 
   s.done();

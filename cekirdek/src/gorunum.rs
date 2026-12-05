@@ -22,6 +22,7 @@ use serde_json::{Map, Value, json};
 pub mod borc;
 pub mod butce;
 pub mod harcama;
+pub mod kabuk;
 pub mod ozet;
 
 /// Oge kurucu.
@@ -174,6 +175,7 @@ pub fn ciz(ad: &str, model: Option<&Value>) -> Result<Value, String> {
         "borc" => Ok(borc::sekme(m)),
         "butce" => Ok(butce::sekme(m)),
         "ozet" => Ok(ozet::sekme(m)),
+        "kabuk" => Ok(kabuk::kabuk(m)),
         _ => Err(format!("tanimsiz gorunum: {ad}")),
     }
 }

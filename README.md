@@ -3,8 +3,21 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.6` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 404 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.7` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 406 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Uygulama kabuğu Rust'ta (v13.7)
+
+`App` artık `pkCiz("kabuk", ...)` döner (`cekirdek/src/gorunum/kabuk.rs`): başlık (tarih, Drive
+senkron rozeti, tema düğmesi), demo uyarısı, 3 özet kartı, "bugün en çok" satırı, geri al bildirimi
+ve alt sekme çubuğu (bütçe/anomali rozetleri).
+
+- JS yuvaları: `ayarlar` (ayarlar paneli), `aiAsk` / `aiPre` (AI pencereleri) ve dört sekme.
+- Her sekme kendi konumunda kalır (eski yapı). Tek bir ortak konum kullanılınca React, sekme
+  değişiminde eski sekmenin DOM'unu yeniden kullanıyordu (stil sırası değişti, `fade-in` animasyonu
+  tekrar oynamazdı); eşdeğerlik testi bunu yakaladı.
+- **Eşdeğerlik:** yeni senaryo: tema, ayarlar (dil), harcama sil + geri al, sekme geçişleri, demo
+  temizle. Sürüm metni (`Para Kontrol vX`) karşılaştırmada eşitlenir.
 
 ## Özet grafikleri Rust'ta (v13.6) — dört sekmenin tamamı Rust görünümünde
 
@@ -77,7 +90,7 @@ tahmini. Türetilmiş değerler (toplam borç, yüzde, kalan, ay sayısı) Rust'
   `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
 - **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
   WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
-- Sıradaki: Ayarlar / Kasa ekranları ve Jev panelleri (JS yuvaları) (her biri ayrı sürüm ve eşdeğerlik testiyle).
+- Sıradaki: Ayarlar paneli, AI pencereleri ve Jev panelleri (JS yuvaları) (her biri ayrı sürüm ve eşdeğerlik testiyle).
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -154,10 +167,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
-== test-arayuz.js:        ALL PASS  26/26
+== test-arayuz.js:        ALL PASS  28/28
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 404 kontrol, 0 hata
+TAMAMI GECTI — 406 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)
