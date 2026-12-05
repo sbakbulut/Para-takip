@@ -11,12 +11,15 @@
 //!   - `{"$s": "ad", "a": [..]}` -> JS'te kalan alt gorunum (yuva)
 //!   - `{"$h": "ad", "a": [..], "e": 1, "v": 1}` -> olay isleyicisi (`H[ad](...a, deger?, olay?)`)
 //!   - `{"$r": "ad"}`       -> React `ref`
+//!   - `{"$x": sayi, "d": n}` -> `sayi.toFixed(n)`
+//!   - `{"$y": sayi, "o": {..}}` -> `sayi.toLocaleString(t("locale"), o)`
 //!
 //! Durum (React `useState`) ve yan etkiler JS'te kalir; gorunum ve turetilmis veriler Rust'ta.
 
 use crate::js;
 use serde_json::{Map, Value, json};
 
+pub mod borc;
 pub mod harcama;
 
 /// Oge kurucu.
@@ -166,6 +169,7 @@ pub fn ciz(ad: &str, model: Option<&Value>) -> Result<Value, String> {
     match ad {
         "harcama" => Ok(harcama::sekme(m)),
         "tekrarlayan" => Ok(harcama::tekrarlayan(m)),
+        "borc" => Ok(borc::sekme(m)),
         _ => Err(format!("tanimsiz gorunum: {ad}")),
     }
 }
@@ -177,7 +181,11 @@ mod testler {
     /// Kaynaktaki her `r##"..."##` JSON sablonu gecerli olmali (`sj` hata yerine `null` doner).
     #[test]
     fn tum_sablonlar_gecerli() {
-        let kaynak = include_str!("gorunum/harcama.rs");
+        let kaynak = [
+            include_str!("gorunum/harcama.rs"),
+            include_str!("gorunum/borc.rs"),
+        ]
+        .concat();
         let mut n = 0;
         for parca in kaynak.split("r##\"").skip(1) {
             let metin = parca.split("\"##").next().unwrap_or("");

@@ -163,5 +163,41 @@ async function senaryo(ad, ayar, adimlar) {
     ["search", (w) => click(w, dugme(w, "🔍", 0, true))],
   ]);
 
+  /* ---- Borc sekmesi (v13.3) ---- */
+  const odeGirdi = (w) => Array.from(w.document.querySelectorAll("button")).find((b) => b.textContent.trim().indexOf("💳 ") === 0 && b.previousElementSibling && b.previousElementSibling.tagName === "INPUT").previousElementSibling;
+  const ph = (w, metin) => girdi(w, metin);
+  await senaryo("borc sekmesi", { search: "?tab=borc" }, [
+    ["borc sec", (w) => click(w, dugme(w, "🏦 İhtiyaç Kredisi", 0, true))],
+    ["odeme yaz", (w) => yaz(w, odeGirdi(w), "1.500,5")],
+    ["ode", (w) => click(w, odeGirdi(w).nextElementSibling)],
+    ["borca ekle yaz", (w) => yaz(w, ph(w, "Ekle"), "250")],
+    ["borca ekle enter", (w) => enter(w, ph(w, "Ekle"))],
+    ["aylik odeme", (w) => yaz(w, ph(w, "Aylık Ödeme"), "3000")],
+    ["aylik odeme kesirli", (w) => yaz(w, ph(w, "Aylık Ödeme"), "7.000")],
+    ["duzenle ac", (w) => click(w, dugme(w, "Düzenle", 0, true))],
+    ["ad degistir", (w) => yaz(w, ph(w, "Borç adı"), "Konut Kredisi")],
+    ["toplam degistir", (w) => yaz(w, ph(w, "Borç adı").nextElementSibling.querySelector("input"), "60000")],
+    ["kaydet", (w) => click(w, dugme(w, "Kaydet", 0, true))],
+    ["yeni borc", (w) => click(w, dugme(w, "+ Yeni", 0, true))],
+    ["yeni ad", (w) => yaz(w, ph(w, "Borç adı"), "Araba")],
+    ["yeni toplam", (w) => yaz(w, ph(w, "Toplam tutar"), "12000")],
+    ["ekle", (w) => click(w, dugme(w, "Ekle", 0, true))],
+    ["yeni borca ode", (w) => { yaz(w, odeGirdi(w), "100"); }],
+    ["ode enter", (w) => enter(w, odeGirdi(w))],
+    ["sil", (w) => click(w, dugme(w, "Sil", 0, true))],
+    ["ilk borc", (w) => click(w, w.document.querySelector(".fade-in > div:nth-child(2) > button"))],
+    ["duzenle + sifirla", (w) => click(w, dugme(w, "Düzenle", 0, true))],
+    ["sifirla", (w) => click(w, dugme(w, "Borcu Sıfırla", 0, true))],
+    ["duzenle kapat ac", (w) => { click(w, dugme(w, "Düzenle", 0, true)); }],
+    ["kapat", (w) => click(w, dugme(w, "✕", 0, true))],
+  ]);
+
+  await senaryo("borc ingilizce + dolar", { search: "?tab=borc", storage: { pk_lang: "en", pk_cur: "USD" } }, [
+    ["monthly", (w) => yaz(w, ph(w, "Monthly Payment") || w.document.querySelectorAll(".glass input")[w.document.querySelectorAll(".glass input").length - 1], "1234.5")],
+    ["pay", (w) => yaz(w, odeGirdi(w), "99.99")],
+    ["pay click", (w) => click(w, odeGirdi(w).nextElementSibling)],
+    ["edit", (w) => click(w, dugme(w, "Edit", 0, true))],
+  ]);
+
   s.done();
 })().catch((e) => { console.error(e); process.exit(1); });

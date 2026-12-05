@@ -3,8 +3,20 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.2` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 390 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.3` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 394 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Borç sekmesi görünümü Rust'ta (v13.3)
+
+**💳 Borçlar** sekmesi de Rust'ta üretilir (`cekirdek/src/gorunum/borc.rs`): toplam borç kartı,
+borç seçici, yeni borç formu, düzenleme / sıfırlama, ilerleme çubuğu, ödeme geçmişi ve geri ödeme
+tahmini. Türetilmiş değerler (toplam borç, yüzde, kalan, ay sayısı) Rust'ta hesaplanır.
+
+- Yeni özel nesneler: `$x` → `sayi.toFixed(n)`, `$y` → `sayi.toLocaleString(t("locale"), o)`
+  (sayı biçimi JS'te kalır, `Intl` gibi).
+- **Eşdeğerlik:** `tests/test-arayuz.js` 2 yeni senaryo (Türkçe 23 adım, İngilizce + USD):
+  ödeme, borca ekleme, aylık ödeme hesabı, ad/toplam düzenleme, yeni borç, silme, sıfırlama.
+  Her adımda DOM ve `localStorage` eski arayüzle birebir aynı.
 
 ## Harcama sekmesi görünümü Rust'ta (v13.2)
 
@@ -22,7 +34,7 @@ Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`)
   `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
 - **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
   WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
-- Sıradaki sekmeler: Borç, Bütçe, Özet, Ayarlar (her biri ayrı sürüm ve eşdeğerlik testiyle).
+- Sıradaki sekmeler: Bütçe, Özet, Ayarlar (her biri ayrı sürüm ve eşdeğerlik testiyle).
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -99,10 +111,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
-== test-arayuz.js:        ALL PASS  12/12
+== test-arayuz.js:        ALL PASS  16/16
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 390 kontrol, 0 hata
+TAMAMI GECTI — 394 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)
