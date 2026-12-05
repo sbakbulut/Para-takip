@@ -250,5 +250,28 @@ async function senaryo(ad, ayar, adimlar) {
     ["new profile", (w) => click(w, dugme(w, "+ New Profile", 0, true))],
   ]);
 
+  /* ---- Ozet sekmesi (v13.5: ust bolum Rust'ta, grafikler yuvada) ---- */
+  await senaryo("ozet sekmesi", { search: "?tab=ozet" }, [
+    ["prompt goster", (w) => click(w, dugme(w, "Promptu Gör", 0, true))],
+    ["yorumu yenile", (w) => click(w, dugme(w, "Yorumu Yenile", 0, true))],
+    ["not kaydet", (w) => click(w, dugme(w, "Not Olarak Kaydet", 0, true))],
+    ["not kaydet 2", (w) => click(w, dugme(w, "Not Olarak Kaydet", 0, true))],
+    ["not sil", (w) => click(w, dugme(w, "Sil", 0, true))],
+    ["prompt gizle", (w) => click(w, dugme(w, "Promptu Gizle", 0, true))],
+    ["onceki ay", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["onceki ay 2", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["onceki ay 3", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["sonraki ay", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["sonraki ay 2", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["sonraki ay 3", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["ai'ya sor", (w) => click(w, dugme(w, "💬 AI'ya Sor", 0, true))],
+  ]);
+
+  await senaryo("ozet ingilizce + dolar", { search: "?tab=ozet", storage: { pk_lang: "en", pk_cur: "USD" } }, [
+    ["show prompt", (w) => click(w, dugme(w, "Show Prompt", 0, true))],
+    ["save note", (w) => click(w, dugme(w, "Save as Note", 0, true))],
+    ["prev", (w) => click(w, dugme(w, "◀", 0, true))],
+  ]);
+
   s.done();
 })().catch((e) => { console.error(e); process.exit(1); });
