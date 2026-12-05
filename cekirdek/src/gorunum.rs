@@ -20,6 +20,7 @@ use crate::js;
 use serde_json::{Map, Value, json};
 
 pub mod borc;
+pub mod butce;
 pub mod harcama;
 
 /// Oge kurucu.
@@ -170,6 +171,7 @@ pub fn ciz(ad: &str, model: Option<&Value>) -> Result<Value, String> {
         "harcama" => Ok(harcama::sekme(m)),
         "tekrarlayan" => Ok(harcama::tekrarlayan(m)),
         "borc" => Ok(borc::sekme(m)),
+        "butce" => Ok(butce::sekme(m)),
         _ => Err(format!("tanimsiz gorunum: {ad}")),
     }
 }

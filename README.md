@@ -3,8 +3,20 @@
 Kişisel harcama / gelir / borç takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler yalnızca tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/Para-takip/
-- **Sürüm:** `v13.3` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
-- **Testler:** `npm ci && npm test` — 394 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+- **Sürüm:** `v13.4` (sürüm numarası tek yerde: `index.html` içindeki `APP_VERSION` sabiti)
+- **Testler:** `npm ci && npm test` — 398 kontrol, jsdom, ağ erişimi gerekmez (bkz. [Testler](#testler))
+
+## Bütçe sekmesi görünümü Rust'ta (v13.4)
+
+**📊 Bütçe** sekmesi Rust'ta üretilir (`cekirdek/src/gorunum/butce.rs`): gelir yönetimi (ay seçici,
+gelir formu, gelir kalemleri, gelir geçmişi), birikim hedefi, kategori limitleri ve bütçe profilleri.
+Tekrarlayan ödemeler bölümü bir yuva (`$s: "rec"`) ile Harcama sekmesindeki Rust görünümünü kullanır.
+
+- JS'ten hazır gelen ortak değerler: `incMKlabel`, `incMKval`, `incMKEntries`, `incHistMonths`,
+  `cTo`, `mComp[].net` (uygulama genelinde `useMemo`). Satır içi hesaplar (geçmiş ay toplamı,
+  birikim yüzdesi, limit yüzdesi ve aşım rengi) Rust'ta.
+- **Eşdeğerlik:** 2 yeni senaryo (Türkçe 35 adım, İngilizce + USD): gelir ekle/sil, ay gezinme,
+  geçmiş satırı, hedef düzenle/sıfırla, limit ekle/aş/kaldır, profil kaydet/yükle/sil.
 
 ## Borç sekmesi görünümü Rust'ta (v13.3)
 
@@ -34,7 +46,7 @@ tahmini. Türetilmiş değerler (toplam borç, yüzde, kalan, ay sayısı) Rust'
   `#root` HTML'i ve `localStorage` birebir aynıdır; konsol hatası yoktur.
 - **WASM boyutu:** sabit stil nesneleri JSON metni olarak tutulur (`sj` / `sjv`), `json!` makrosu yerine.
   WASM 482 KB. Birim testi tüm şablonların geçerli JSON olduğunu kontrol eder.
-- Sıradaki sekmeler: Bütçe, Özet, Ayarlar (her biri ayrı sürüm ve eşdeğerlik testiyle).
+- Sıradaki sekmeler: Özet, Ayarlar (her biri ayrı sürüm ve eşdeğerlik testiyle).
 
 ## Jev mantık katmanı Rust'ta (v13.0)
 
@@ -111,10 +123,10 @@ yazılmış dolu veri boş bir durumla ezilemez.
 == test-jev.js:           ALL PASS  104/104
 == test-category-order.js: ALL PASS  34/34
 == test-cekirdek.js:      ALL PASS  65/65
-== test-arayuz.js:        ALL PASS  16/16
+== test-arayuz.js:        ALL PASS  20/20
 == test-runner.js:        ALL PASS  2/2
 
-TAMAMI GECTI — 394 kontrol, 0 hata
+TAMAMI GECTI — 398 kontrol, 0 hata
 ```
 
 ## Sesli sohbet kaldırıldı (v12.7)

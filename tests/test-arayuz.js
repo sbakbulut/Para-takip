@@ -199,5 +199,56 @@ async function senaryo(ad, ayar, adimlar) {
     ["edit", (w) => click(w, dugme(w, "Edit", 0, true))],
   ]);
 
+  /* ---- Butce sekmesi (v13.4) ---- */
+  const limitDugme = (w, n) => Array.from(w.document.querySelectorAll("button")).filter((b) => b.style.padding === "4px 9px")[n];
+  const gecmisSatir = (w, n) => Array.from(w.document.querySelectorAll("div")).filter((d) => d.style.padding === "6px 8px")[n];
+  const gelirTutar = (w) => w.document.querySelector('.glass input[inputmode="decimal"]');
+  await senaryo("butce sekmesi", { search: "?tab=butce" }, [
+    ["gelir formu", (w) => click(w, dugme(w, "+ Ekle", 0, true))],
+    ["gelir kategori", (w) => click(w, gelirTutar(w).parentElement.previousElementSibling.children[1])],
+    ["gelir tutar", (w) => yaz(w, gelirTutar(w), "2.750,25")],
+    ["gelir not", (w) => yaz(w, girdi(w, "Not (opsiyonel)"), "Prim")],
+    ["gelir enter", (w) => enter(w, girdi(w, "Not (opsiyonel)"))],
+    ["gelir sil", (w) => click(w, dugme(w, "×", 0, true))],
+    ["onceki ay", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["onceki ay 2", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["gecmis satiri", (w) => click(w, gecmisSatir(w, 1))],
+    ["sonraki ay", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["sonraki ay 2", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["sonraki ay (son)", (w) => click(w, dugme(w, "▶", 0, true))],
+    ["form ac + iptal", (w) => click(w, dugme(w, "+ Ekle", 0, true))],
+    ["iptal", (w) => click(w, dugme(w, "İptal", 0, true))],
+    ["hedef duzenle", (w) => click(w, dugme(w, "Düzenle", 0, true))],
+    ["hedef ad", (w) => yaz(w, girdi(w, "Hedef adı (ör. Tatil, Araba)"), "Araba")],
+    ["hedef tutar", (w) => yaz(w, girdi(w, "Hedef adı (ör. Tatil, Araba)").nextElementSibling.querySelector("input"), "3000")],
+    ["hedef enter", (w) => enter(w, girdi(w, "Hedef adı (ör. Tatil, Araba)"))],
+    ["hedef sifir", (w) => click(w, dugme(w, "Düzenle", 0, true))],
+    ["hedef 0", (w) => yaz(w, girdi(w, "Hedef adı (ör. Tatil, Araba)").nextElementSibling.querySelector("input"), "0")],
+    ["hedef kaydet", (w) => click(w, girdi(w, "Hedef adı (ör. Tatil, Araba)").nextElementSibling.querySelector("button"))],
+    ["limit duzenle", (w) => click(w, limitDugme(w, 0))],
+    ["limit yaz", (w) => yaz(w, limitDugme(w, 0).parentElement.nextElementSibling.querySelector("input"), "500")],
+    ["limit enter", (w) => enter(w, limitDugme(w, 0).parentElement.nextElementSibling.querySelector("input"))],
+    ["limitsiz kategori", (w) => click(w, Array.from(w.document.querySelectorAll("button")).find((b) => b.textContent.trim() === "Limit"))],
+    ["limit yaz 2", (w) => yaz(w, w.document.querySelector('input[placeholder="Limit"]'), "100")],
+    ["limit kaydet", (w) => click(w, w.document.querySelector('input[placeholder="Limit"]').nextElementSibling)],
+    ["limit kaldir ac", (w) => click(w, limitDugme(w, 1))],
+    ["limit kaldir", (w) => click(w, dugme(w, "🗑️", 0, true))],
+    ["profil ac", (w) => click(w, dugme(w, "+ Yeni Profil", 0, true))],
+    ["profil ad", (w) => yaz(w, girdi(w, "Profil adı"), "Sıkı Ay")],
+    ["profil kaydet", (w) => click(w, dugme(w, "Profili Kaydet", 0, true))],
+    ["limit degistir", (w) => click(w, limitDugme(w, 2))],
+    ["profil yukle", (w) => click(w, dugme(w, "Yükle", 0, true))],
+    ["profil sil", (w) => click(w, Array.from(w.document.querySelectorAll("button")).filter((b) => b.textContent.trim() === "×").pop())],
+  ]);
+
+  await senaryo("butce ingilizce + dolar", { search: "?tab=butce", storage: { pk_lang: "en", pk_cur: "USD" } }, [
+    ["add income", (w) => click(w, dugme(w, "+ Add", 0, true))],
+    ["amount", (w) => yaz(w, gelirTutar(w), "1200.5")],
+    ["save", (w) => enter(w, gelirTutar(w))],
+    ["prev", (w) => click(w, dugme(w, "◀", 0, true))],
+    ["goal", (w) => click(w, dugme(w, "Edit", 0, true))],
+    ["new profile", (w) => click(w, dugme(w, "+ New Profile", 0, true))],
+  ]);
+
   s.done();
 })().catch((e) => { console.error(e); process.exit(1); });
